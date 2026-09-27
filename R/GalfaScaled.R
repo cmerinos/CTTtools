@@ -24,8 +24,8 @@
 #' @param B Integer: number of bootstrap replicates (ignored if ci = FALSE).
 #' @param round.scale Logical: if TRUE, scale scores are rounded to the nearest integer
 #'        (e.g., RSS or RNSS as in the article).
-#' @param truncate Logical: if TRUE, forces Gα_S to the [0,1] interval when the estimated
-#'        error variance falls outside [0, σ²(s)].
+#' @param truncate Logical: if TRUE, forces Gα_S to the 0 to 1 interval when the estimated
+#'        error variance falls outside the admissible range \\eqn{0 \\leq \\sigma^2(s)}.
 #' @param verbose Logical: if TRUE, prints progress messages during bootstrap.
 #'
 #' @return A list with the following components (each a data.frame or vector):
@@ -68,7 +68,7 @@ GalfaScaled <- function(data,
                         round.scale = FALSE,
                         truncate = TRUE,
                         verbose = FALSE) {
-  
+
   # ---- Preliminary checks ----
   if (!is.matrix(data) && !is.data.frame(data)) {
     stop("data must be a matrix or data.frame with rows = individuals, columns = items.")
@@ -77,7 +77,7 @@ GalfaScaled <- function(data,
   if (any(is.na(data))) stop("Missing values are not allowed.")
   n_items <- ncol(data)
   n_persons <- nrow(data)
-  
+
   # Check transformation argument
   transformation <- match.arg(transformation, c("linear", "nonlinear"))
   if (transformation == "linear") {
@@ -103,7 +103,7 @@ GalfaScaled <- function(data,
       warning("target.skew and target.kurtosis are reserved for future extensions and are currently ignored.")
     }
   }
-  
+
   # ---- Step 1: compute proportions p_i(c_k) ----
   item_props <- vector("list", n_items)
   for (i in 1:n_items) {
@@ -112,7 +112,7 @@ GalfaScaled <- function(data,
     item_props[[i]] <- data.frame(item = i, score.point = as.numeric(names(props)), proportion = as.numeric(props))
   }
   props_df <- do.call(rbind, item_props)
-  
+
   # ---- Step 2: Lord-Wingersky recursion to obtain g(x|π) (Eqs. 16-17, p.8-9) ----
   first_item <- item_props[[1]]
   raw_vals <- first_item$score.point
@@ -128,18 +128,18 @@ GalfaScaled <- function(data,
   }
   g_prob <- g_prob / sum(g_prob)
   g_dist <- data.frame(raw.score = raw_vals, g.prob = g_prob, g.cumprob = cumsum(g_prob))
-  
+
   # ---- Step 3: observed raw score distribution f(x) ----
   raw_scores <- rowSums(data)
   obs_freq <- table(raw_scores)
   obs_raw_vals <- as.numeric(names(obs_freq))
   obs_prob <- as.numeric(obs_freq) / n_persons
   f_dist <- data.frame(raw.score = obs_raw_vals, obs.prob = obs_prob, obs.cumprob = cumsum(obs_prob))
-  
+
   # ---- Step 4: raw-to-scale transformation function s(x) ----
   all_raw <- sort(unique(c(g_dist$raw.score, f_dist$raw.score)))
   s_x <- numeric(length(all_raw))
-  
+
   if (transformation == "linear") {
     mean_raw <- mean(raw_scores)
     sd_raw <- sd(raw_scores)
@@ -186,9 +186,9 @@ GalfaScaled <- function(data,
       stop("Unimplemented scale.type for nonlinear transformation.")
     }
   }
-  
+
   raw2scale <- data.frame(raw.score = all_raw, scale.score = s_x)
-  
+
   # ---- Step 5: observed scale score variance σ²(s) ----
   person_raw <- rowSums(data)
   scale_vals <- raw2scale$scale.score[match(person_raw, raw2scale$raw.score)]
@@ -197,7 +197,7 @@ GalfaScaled <- function(data,
   }
   E_s <- mean(scale_vals)
   sigma2_obs_s <- mean((scale_vals - E_s)^2)
-  
+
   # ---- Step 6: g-distribution scale score variance σ_g²(s) ----
   g_raw <- g_dist$raw.score
   g_probs <- g_dist$g.prob
@@ -207,41 +207,41 @@ GalfaScaled <- function(data,
   }
   E_g_s <- sum(g_scale * g_probs)
   sigma2_g_s <- sum(g_probs * (g_scale - E_g_s)^2)
-  
+
   # ---- Raw variances for ratios ----
   sigma2_obs_x <- mean((raw_scores - mean(raw_scores))^2)
   E_g_x <- sum(g_dist$g.prob * g_dist$raw.score)
   sigma2_g_x <- sum(g_dist$g.prob * (g_dist$raw.score - E_g_x)^2)
-  
+
   # ---- Step 7: compute Gα_S (versión con warning) ----
   n <- n_items
   error_var <- (n / (n - 1)) * (sigma2_g_s - (1/n) * sigma2_obs_s)
-  
+
   if (error_var < 0) {
     if (truncate) {
-      warning("Estimated error variance is negative (", round(error_var, 4), 
+      warning("Estimated error variance is negative (", round(error_var, 4),
               "). Truncating to 0 (Gα_S set to 1).")
       error_var <- 0
     } else {
-      warning("Estimated error variance is negative (", round(error_var, 4), 
+      warning("Estimated error variance is negative (", round(error_var, 4),
               "). Gα_S > 1 is theoretically impossible; consider setting truncate=TRUE.")
     }
   }
   Galpha <- 1 - error_var / sigma2_obs_s
   if (truncate) Galpha <- pmax(0, pmin(1, Galpha))
-  
+
   # ---- Step 8: SEM (con NA si error_var negativo) ----
   if (error_var >= 0) {
     sem <- sqrt(error_var)
   } else {
     sem <- NA
   }
-  
+
     # ---- Step 9: Ratios a1, a2 ----
   a1 <- sigma2_obs_s / sigma2_obs_x
   a2 <- sigma2_g_s / sigma2_g_x
   ratio_a2_a1 <- a2 / a1
-  
+
   # ---- Step 10: Bootstrap (if ci = TRUE) ----
   ci_lower <- ci_upper <- NA
   if (ci) {
@@ -322,7 +322,7 @@ GalfaScaled <- function(data,
       if (truncate) G <- max(0, min(1, G))
       return(G)
     }
-    
+
     boot_reps <- numeric(B)
     if (verbose) cat("Bootstrapping", B, "replicates...\n")
     for (b in 1:B) {
@@ -344,7 +344,7 @@ GalfaScaled <- function(data,
       ci_upper <- quantile(boot_reps, 0.975, na.rm = TRUE)
     }
   }
-  
+
   # ---- Step 11: Build output list ----
   props_out <- props_df
   lord_out <- data.frame(raw.score = g_dist$raw.score, g.prob = g_dist$g.prob, g.cumprob = g_dist$g.cumprob)
@@ -365,7 +365,7 @@ GalfaScaled <- function(data,
     galpha_out <- data.frame(estimate = Galpha, ci.lower = NA, ci.upper = NA,
                              ci.method = NA, B = NA)
   }
-  
+
   result <- list(proportions = props_out,
                  lord.wingersky = lord_out,
                  variances = var_df,
