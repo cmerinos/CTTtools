@@ -57,8 +57,9 @@ The function returns either:
 }
 \examples{
 \donttest{
-GilmerFeldtRho(x = mydata[, 1:5], B = 500)
-GilmerFeldtRho(x = mydata[, 1:5], group = mydata$sex)
+data(ctt_example)
+GilmerFeldtRho(x = ctt_example[, 19:25], B = 100)
+GilmerFeldtRho(x = ctt_example[, 19:25], group = ctt_example$sexo)
 }
 
 }

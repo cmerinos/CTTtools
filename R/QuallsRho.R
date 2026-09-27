@@ -136,21 +136,15 @@
 #'
 #' @examples
 #' \donttest{
-#' data(bfi, package = "psych")
-#'
-#' # Prepare a clean subset with a grouping variable
-#' vars <- c("N1","N2","N3","N4","N5","gender")
-#' df   <- na.omit(bfi[, vars])
-#' df$gender <- factor(df$gender, levels = c(1, 2),
-#'                     labels = c("Male", "Female"))
+#' data(ctt_example)
 #'
 #' ## ------------------------------------------------------------
 #' ## Example 1: two parts, no bootstrap
 #' ## ------------------------------------------------------------
 #' out1 <- QuallsRho(
 #'   data   = df[, 1:5],
-#'   scales = list(A = c("N1","N2","N3"),
-#'                 B = c("N4","N5"))
+#'   scales = list(A = c("A1","A2","A3", "A4", "A5", "A6"),
+#'                 B = c("B1","B1", "B3", "B4", "B5"))
 #' )
 #' out1
 #'
@@ -158,8 +152,8 @@
 #' ## Example 2: item-level congeneric coefficient
 #' ## ------------------------------------------------------------
 #' out2 <- QuallsRho(
-#'   data   = df[, 1:5],
-#'   scales = list(All = 1:5)
+#'   data   = ctt_example[, 2:7],
+#'   scales = list(All = 2:7)
 #' )
 #' out2
 #'
@@ -167,8 +161,8 @@
 #' ## Example 3: bootstrap confidence interval
 #' ## ------------------------------------------------------------
 #' out3 <- QuallsRho(
-#'   data       = df[, 1:5],
-#'   scales     = list(A = 1:3, B = 4:5),
+#'   data       = ctt_example,
+#'   scales     = list(B = 14:18, C = 19:25),
 #'   ci         = TRUE,
 #'   B          = 500,
 #'   ci.method  = "perc"
@@ -179,9 +173,9 @@
 #' ## Example 4: reliability by group, with comparisons
 #' ## ------------------------------------------------------------
 #' out4 <- QuallsRho(
-#'   data   = df[, 1:5],
-#'   scales = list(A = c("N1","N2"), B = c("N3","N4","N5")),
-#'   group  = df$gender,
+#'   data   = ctt_example,
+#'   scales = list(B = 14:18, C = 19:25),
+#'   group  = ctt_example$sexo,
 #'   ci     = TRUE,
 #'   B      = 500,
 #'   ci.method = "perc"
