@@ -7,6 +7,7 @@
 \format{
 A data frame with 27 variables:
 \describe{
+\item{id}{Participant identifier.}
 \item{A1}{Scale A item 1}
 \item{A2}{Scale A item 2}
 \item{A3}{Scale A item 3}
@@ -33,6 +34,7 @@ A data frame with 27 variables:
 \item{C7}{Scale C item 7}
 \item{sexo}{Factor}
 \item{edad}{Age in years}
+}
 }
 \source{
 Synthetic data generated for CTTtools.

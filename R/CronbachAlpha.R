@@ -83,9 +83,9 @@ CronbachAlpha <- function(x,
   Cronbach_coef <- function(data) {
     data <- as.matrix(data)
     # Variances of individual items (ignoring NAs)
-    vars <- apply(data, 2L, var, na.rm = TRUE)
+    vars <- apply(data, 2L, stats::var, na.rm = TRUE)
     # Variance of total scores (ignoring NAs)
-    total_var <- var(rowSums(data, na.rm = TRUE), na.rm = TRUE)
+    total_var <- stats::var(rowSums(data, na.rm = TRUE), na.rm = TRUE)
     k <- ncol(data)
     (k / (k - 1L)) * (1 - sum(vars) / total_var)
   }
