@@ -5,16 +5,34 @@
 \alias{ctt_example}
 \title{Synthetic Multiscale Item-Response Data}
 \format{
-A data frame with 500 rows and 21 variables:
+A data frame with 27 variables:
 \describe{
-\item{id}{Integer participant identifier.}
-\item{A1-A6}{Ordinal items from Scale A, with values from 1 to 5.}
-\item{A1b-A6b}{Ordinal posttest items corresponding to A1-A6, with values from 1 to 5.}
-\item{B1-B5}{Ordinal items from Scale B, with values from 1 to 4.}
-\item{C1-C7}{Ordinal items from Scale C, with values from 1 to 3.}
-\item{sexo}{Factor with two randomly generated categories.}
-\item{edad}{Numeric age variable ranging from 18 to 40 years.}
-}
+\item{A1}{Scale A item 1}
+\item{A2}{Scale A item 2}
+\item{A3}{Scale A item 3}
+\item{A4}{Scale A item 4}
+\item{A5}{Scale A item 5}
+\item{A6}{Scale A item 6}
+\item{A1b}{Scale Ab posttest item 1}
+\item{A2b}{Scale Ab posttest item 2}
+\item{A3b}{Scale Ab posttest item 3}
+\item{A4b}{Scale Ab posttest item 4}
+\item{A5b}{Scale Ab posttest item 5}
+\item{A6b}{Scale Ab posttest item 6}
+\item{B1}{Scale B item 1}
+\item{B2}{Scale B item 2}
+\item{B3}{Scale B item 3}
+\item{B4}{Scale B item 4}
+\item{B5}{Scale B item 5}
+\item{C1}{Scale C item 1}
+\item{C2}{Scale C item 2}
+\item{C3}{Scale C item 3}
+\item{C4}{Scale C item 4}
+\item{C5}{Scale C item 5}
+\item{C6}{Scale C item 6}
+\item{C7}{Scale C item 7}
+\item{sexo}{Factor}
+\item{edad}{Age in years}
 }
 \source{
 Synthetic data generated for CTTtools.

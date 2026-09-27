@@ -88,7 +88,7 @@
 #'   \code{3}.
 #'
 #' @return
-#' An object of class \code{"QuallsRho"}, a list with components:
+#' A named list with components:
 #' \describe{
 #'   \item{\code{rho}}{A one-row data frame with the reliability estimate
 #'     for the total sample. Columns: \code{parameter}, \code{estimate},
@@ -142,49 +142,51 @@
 #' ## Example 1: two parts, no bootstrap
 #' ## ------------------------------------------------------------
 #' out1 <- QuallsRho(
-#'   data   = df[, 1:5],
-#'   scales = list(A = c("A1","A2","A3", "A4", "A5", "A6"),
-#'                 B = c("B1","B1", "B3", "B4", "B5"))
+#'   data   = ctt_example,
+#'   scales = list(A = c("A1","A2","A3","A4","A5","A6"),
+#'                 B = c("B1","B2","B3","B4","B5"))
 #' )
-#' out1
+#' out1$rho
+#' out1$parts
 #'
 #' ## ------------------------------------------------------------
 #' ## Example 2: item-level congeneric coefficient
 #' ## ------------------------------------------------------------
 #' out2 <- QuallsRho(
 #'   data   = ctt_example[, 2:7],
-#'   scales = list(All = 2:7)
-#' )
-#' out2
+#'   scales = list(total = c("A1","A2","A3","A4","A5","A6")))
+#' out2$rho
 #'
 #' ## ------------------------------------------------------------
 #' ## Example 3: bootstrap confidence interval
 #' ## ------------------------------------------------------------
 #' out3 <- QuallsRho(
-#'   data       = ctt_example,
-#'   scales     = list(B = 14:18, C = 19:25),
-#'   ci         = TRUE,
-#'   B          = 500,
-#'   ci.method  = "perc"
+#'   data      = ctt_example,
+#'   scales    = list(B = 14:18, C = 19:25),
+#'   ci        = TRUE,
+#'   B         = 500,
+#'   ci.method = "perc"
 #' )
-#' out3
+#' out3$rho
 #'
 #' ## ------------------------------------------------------------
 #' ## Example 4: reliability by group, with comparisons
 #' ## ------------------------------------------------------------
 #' out4 <- QuallsRho(
-#'   data   = ctt_example,
-#'   scales = list(B = 14:18, C = 19:25),
-#'   group  = ctt_example$sexo,
-#'   ci     = TRUE,
-#'   B      = 500,
+#'   data      = ctt_example,
+#'   scales    = list(B = 14:18, C = 19:25),
+#'   group     = ctt_example$sexo,
+#'   ci        = TRUE,
+#'   B         = 500,
 #'   ci.method = "perc"
 #' )
-#' out4                      # shows rho, by.group, and comparisons
-#' summary(out4)             # full diagnostic: parts, cov, n used
+#' out4$rho            # reliability for the whole sample
+#' out4$by.group       # reliability by group
+#' out4$comparisons    # pairwise group comparisons
+#' out4$parts$overall  # part-level information
+#' out4$cov.parts$overall
 #'
 #' # Inspect the covariance matrices by group explicitly
-#' out4$cov.parts$overall
 #' out4$cov.parts$by.group$Male
 #' out4$cov.parts$by.group$Female
 #' }
@@ -233,14 +235,12 @@ QuallsRho <- function(data,
     if (!is.list(scales) || length(scales) < 1L)
       stop("'scales' must be NULL or a non-empty list.")
 
-    # Assign default names if missing or empty
     nm <- names(scales)
     if (is.null(nm) || any(nm == "")) {
       nm <- paste0("Part", seq_along(scales))
     }
     names(scales) <- nm
 
-    # Resolve numeric indices / character names to column names
     scales_resolved <- lapply(scales, function(idx) {
       if (is.character(idx)) {
         miss <- setdiff(idx, colnames(data))
@@ -256,7 +256,6 @@ QuallsRho <- function(data,
       }
     })
 
-    # Case (c): single scale with multiple items -> item-level congeneric
     if (length(scales_resolved) == 1L &&
         length(scales_resolved[[1L]]) >= 2L) {
       items <- scales_resolved[[1L]]
@@ -268,14 +267,12 @@ QuallsRho <- function(data,
   if (length(scales_resolved) < 2L)
     stop("At least two parts are required to estimate Qualls's rho.")
 
-  # Check for duplicated items across parts
   all_items <- unlist(scales_resolved, use.names = FALSE)
   if (anyDuplicated(all_items)) {
     dup <- unique(all_items[duplicated(all_items)])
     stop("Items assigned to more than one part: ",
          paste(dup, collapse = ", "))
   }
-  # Each part must contain at least one item
   if (any(vapply(scales_resolved, length, integer(1L)) < 1L))
     stop("Every part must contain at least one item.")
 
@@ -293,7 +290,6 @@ QuallsRho <- function(data,
   #    when na.rm = FALSE.
   # -----------------------------------------------------------------
   qualls_core <- function(df) {
-    # Build part scores (persons x k)
     part_scores <- vapply(
       scales_resolved,
       function(cols) rowSums(df[, cols, drop = FALSE], na.rm = na.rm),
@@ -304,8 +300,6 @@ QuallsRho <- function(data,
     }
     colnames(part_scores) <- names(scales_resolved)
 
-    # Listwise deletion at the part level when na.rm = FALSE.
-    # When na.rm = TRUE, we keep all rows (user's choice; documented).
     if (!na.rm) {
       ok <- stats::complete.cases(part_scores)
       part_scores <- part_scores[ok, , drop = FALSE]
@@ -317,7 +311,6 @@ QuallsRho <- function(data,
                   n_used = n_used))
     }
 
-    # Covariance matrix of parts
     S <- stats::cov(part_scores)
     if (any(!is.finite(S))) {
       return(list(rho = NA_real_, cov = S, parts = NULL,
@@ -332,7 +325,6 @@ QuallsRho <- function(data,
       return(list(rho = NA_real_, cov = S, parts = NULL,
                   n_used = n_used))
 
-    # Eq. 6: functional weights
     lambda <- rowSums(S) / S_total
 
     denom <- 1 - sum(lambda^2)
@@ -340,7 +332,6 @@ QuallsRho <- function(data,
       return(list(rho = NA_real_, cov = S, parts = NULL,
                   n_used = n_used))
 
-    # Eq. 7
     rho <- S_off / (denom * S_total)
 
     parts_df <- data.frame(
@@ -357,11 +348,6 @@ QuallsRho <- function(data,
 
   # -----------------------------------------------------------------
   # 3. Bootstrap a single sample
-  #
-  #    All four CI methods are obtained from a single call to
-  #    boot::boot. This guarantees consistency and avoids duplicated
-  #    computation. Details for each method are documented so a
-  #    reviewer can audit the choice.
   # -----------------------------------------------------------------
   qualls_boot <- function(df) {
     core <- qualls_core(df)
@@ -385,8 +371,8 @@ QuallsRho <- function(data,
       ))
     }
 
-    bias <- mean(boot_vals) - rho_hat
-    se   <- stats::sd(boot_vals)
+    bias  <- mean(boot_vals) - rho_hat
+    se    <- stats::sd(boot_vals)
     alpha <- 1 - conf.level
 
     if (ci.method == "perc") {
@@ -397,7 +383,6 @@ QuallsRho <- function(data,
     } else if (ci.method == "basic") {
       qs <- stats::quantile(boot_vals, probs = c(alpha/2, 1 - alpha/2),
                             names = FALSE)
-      # Reverse percentile: 2*theta_hat - upper, 2*theta_hat - lower
       lwr <- 2 * rho_hat - qs[2L]
       upr <- 2 * rho_hat - qs[1L]
 
@@ -415,7 +400,6 @@ QuallsRho <- function(data,
         lwr <- ci_obj$bca[4L]
         upr <- ci_obj$bca[5L]
       } else {
-        # Fallback to percentile if BCa fails (e.g., singular jackknife)
         qs <- stats::quantile(boot_vals,
                               probs = c(alpha/2, 1 - alpha/2),
                               names = FALSE)
@@ -441,15 +425,16 @@ QuallsRho <- function(data,
   if (ci) {
     total_res <- qualls_boot(data)
   } else {
+    core_tmp  <- qualls_core(data)
     total_res <- list(
-      estimate = qualls_core(data)$rho,
-      core     = qualls_core(data),
+      estimate = core_tmp$rho,
+      core     = core_tmp,
       boot_vals = NULL, se = NA_real_, bias = NA_real_,
       lwr = NA_real_, upr = NA_real_
     )
   }
 
-  rho_main <- total_res$estimate
+  rho_main  <- total_res$estimate
   core_main <- total_res$core
 
   if (!ci) {
@@ -474,20 +459,11 @@ QuallsRho <- function(data,
 
   # -----------------------------------------------------------------
   # 5. By-group analysis and pairwise comparisons
-  #
-  #    Group comparisons: rather than the naive z-test on bounded
-  #    coefficients (which FRrho's older version used), we resample
-  #    each group independently and form the paired bootstrap
-  #    distribution of the difference rho_g1* - rho_g2*. Because the
-  #    groups are independent samples, this yields a valid bootstrap
-  #    distribution for the difference; pairing by iteration index is
-  #    arbitrary but valid. The classical alternative is Feldt's
-  #    (1969) F-test; see the References.
   # -----------------------------------------------------------------
-  by_group    <- NULL
-  comparisons <- NULL
-  parts_by_group <- NULL
-  cov_by_group   <- NULL
+  by_group        <- NULL
+  comparisons     <- NULL
+  parts_by_group  <- NULL
+  cov_by_group    <- NULL
   n_used_by_group <- NULL
 
   if (!is.null(group)) {
@@ -497,17 +473,17 @@ QuallsRho <- function(data,
     group <- factor(group)
     glev  <- levels(group)
 
-    out_list    <- vector("list", length(glev))
-    parts_list  <- vector("list", length(glev))
-    cov_list    <- vector("list", length(glev))
-    n_list      <- numeric(length(glev))
-    boot_by_g   <- vector("list", length(glev))
+    out_list   <- vector("list", length(glev))
+    parts_list <- vector("list", length(glev))
+    cov_list   <- vector("list", length(glev))
+    n_list     <- numeric(length(glev))
+    boot_by_g  <- vector("list", length(glev))
     names(out_list) <- names(parts_list) <- names(cov_list) <-
       names(boot_by_g) <- glev
 
     for (i in seq_along(glev)) {
-      g   <- glev[i]
-      idx <- which(group == g)
+      g    <- glev[i]
+      idx  <- which(group == g)
       df_g <- data[idx, , drop = FALSE]
 
       if (ci) {
@@ -546,7 +522,6 @@ QuallsRho <- function(data,
     cov_by_group    <- cov_list
     n_used_by_group <- n_list
 
-    # --- Pairwise comparisons (only when ci = TRUE) ---
     if (ci && length(glev) > 1L) {
       comp_list <- list()
       for (i in seq_len(length(glev) - 1L)) {
@@ -557,7 +532,6 @@ QuallsRho <- function(data,
           m  <- min(length(b1), length(b2))
           if (m < 5L) next
 
-          # Arbitrary but valid pairing across independent resamples
           diff_b <- b1[seq_len(m)] - b2[seq_len(m)]
           diff_b <- diff_b[is.finite(diff_b)]
           if (length(diff_b) < 5L) next
@@ -566,7 +540,8 @@ QuallsRho <- function(data,
             by_group$estimate[by_group$group == g2]
           se_diff  <- stats::sd(diff_b)
           alpha    <- 1 - conf.level
-          qs <- stats::quantile(diff_b, probs = c(alpha/2, 1 - alpha/2),
+          qs <- stats::quantile(diff_b,
+                                probs = c(alpha/2, 1 - alpha/2),
                                 names = FALSE)
           lwr_d <- qs[1L]; upr_d <- qs[2L]
           zstat <- if (se_diff > 0) diff_hat / se_diff else NA_real_
@@ -622,7 +597,7 @@ QuallsRho <- function(data,
     list(overall = n_used_out, by.group = n_used_by_group)
   }
 
-  out <- list(
+  list(
     rho         = rho_df,
     by.group    = by_group,
     comparisons = comparisons,
@@ -630,81 +605,4 @@ QuallsRho <- function(data,
     cov.parts   = cov_out,
     n.used      = n_out
   )
-  class(out) <- "QuallsRho"
-  out
-}
-
-# -------------------------------------------------------------------
-# S3 methods
-# -------------------------------------------------------------------
-
-#' @export
-print.QuallsRho <- function(x, ...) {
-  cat("Qualls (Feldt-Raju) congeneric reliability\n")
-  cat("==========================================\n\n")
-
-  cat("$rho\n")
-  print(x$rho)
-
-  if (!is.null(x$by.group)) {
-    cat("\n$by.group\n")
-    print(x$by.group)
-  }
-  if (!is.null(x$comparisons)) {
-    cat("\n$comparisons\n")
-    print(x$comparisons)
-  }
-
-  cat("\nPart-level information: see $parts and $cov.parts.\n")
-  invisible(x)
-}
-
-#' @export
-summary.QuallsRho <- function(object, ...) {
-  cat("Qualls (Feldt-Raju) congeneric reliability\n")
-  cat("==========================================\n\n")
-  cat("Reliability estimate:\n")
-  print(object$rho)
-
-  if (!is.null(object$by.group)) {
-    cat("\nBy group:\n")
-    print(object$by.group)
-  }
-  if (!is.null(object$comparisons)) {
-    cat("\nPairwise group comparisons:\n")
-    print(object$comparisons)
-  }
-
-  cat("\nSample sizes used:\n")
-  if (is.list(object$n.used)) {
-    cat("  Overall:", object$n.used$overall, "\n")
-    for (g in names(object$n.used$by.group))
-      cat("  Group", g, ":", object$n.used$by.group[g], "\n")
-  } else {
-    cat("  N =", object$n.used, "\n")
-  }
-
-  cat("\nPart-level information:\n")
-  if (is.data.frame(object$parts)) {
-    print(object$parts)
-  } else {
-    cat("Overall:\n"); print(object$parts$overall)
-    cat("\nBy group:\n")
-    for (g in names(object$parts$by.group)) {
-      cat("-- Group", g, "--\n"); print(object$parts$by.group[[g]])
-    }
-  }
-
-  cat("\nCovariance matrix of parts:\n")
-  if (is.matrix(object$cov.parts)) {
-    print(round(object$cov.parts, 3))
-  } else {
-    cat("Overall:\n"); print(round(object$cov.parts$overall, 3))
-    cat("\nBy group:\n")
-    for (g in names(object$cov.parts$by.group)) {
-      cat("-- Group", g, "--\n")
-      print(round(object$cov.parts$by.group[[g]], 3))
-    }
-  }
-  invisible(object)
 }

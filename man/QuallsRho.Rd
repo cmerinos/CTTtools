@@ -52,7 +52,7 @@ See the Details section for the implications.}
 \code{3}.}
 }
 \value{
-An object of class \code{"QuallsRho"}, a list with components:
+A named list with components:
 \describe{
 \item{\code{rho}}{A one-row data frame with the reliability estimate
 for the total sample. Columns: \code{parameter}, \code{estimate},
@@ -145,49 +145,51 @@ data(ctt_example)
 ## Example 1: two parts, no bootstrap
 ## ------------------------------------------------------------
 out1 <- QuallsRho(
-  data   = df[, 1:5],
-  scales = list(A = c("A1","A2","A3", "A4", "A5", "A6"),
-                B = c("B1","B1", "B3", "B4", "B5"))
+  data   = ctt_example,
+  scales = list(A = c("A1","A2","A3","A4","A5","A6"),
+                B = c("B1","B2","B3","B4","B5"))
 )
-out1
+out1$rho
+out1$parts
 
 ## ------------------------------------------------------------
 ## Example 2: item-level congeneric coefficient
 ## ------------------------------------------------------------
 out2 <- QuallsRho(
   data   = ctt_example[, 2:7],
-  scales = list(All = 2:7)
-)
-out2
+  scales = list(total = c("A1","A2","A3","A4","A5","A6")))
+out2$rho
 
 ## ------------------------------------------------------------
 ## Example 3: bootstrap confidence interval
 ## ------------------------------------------------------------
 out3 <- QuallsRho(
-  data       = ctt_example,
-  scales     = list(B = 14:18, C = 19:25),
-  ci         = TRUE,
-  B          = 500,
-  ci.method  = "perc"
+  data      = ctt_example,
+  scales    = list(B = 14:18, C = 19:25),
+  ci        = TRUE,
+  B         = 500,
+  ci.method = "perc"
 )
-out3
+out3$rho
 
 ## ------------------------------------------------------------
 ## Example 4: reliability by group, with comparisons
 ## ------------------------------------------------------------
 out4 <- QuallsRho(
-  data   = ctt_example,
-  scales = list(B = 14:18, C = 19:25),
-  group  = ctt_example$sexo,
-  ci     = TRUE,
-  B      = 500,
+  data      = ctt_example,
+  scales    = list(B = 14:18, C = 19:25),
+  group     = ctt_example$sexo,
+  ci        = TRUE,
+  B         = 500,
   ci.method = "perc"
 )
-out4                      # shows rho, by.group, and comparisons
-summary(out4)             # full diagnostic: parts, cov, n used
+out4$rho            # reliability for the whole sample
+out4$by.group       # reliability by group
+out4$comparisons    # pairwise group comparisons
+out4$parts$overall  # part-level information
+out4$cov.parts$overall
 
 # Inspect the covariance matrices by group explicitly
-out4$cov.parts$overall
 out4$cov.parts$by.group$Male
 out4$cov.parts$by.group$Female
 }
