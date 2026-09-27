@@ -37,7 +37,7 @@ following modern recommendations for reliability assessment
 (see Cho, 2016, 2021, 2024).
 }
 \details{
-The Gilmer–Feldt coefficient is a classical reliability estimator suited
+The Gilmer-Feldt coefficient is a classical reliability estimator suited
 for congeneric tests, where items measure the same construct but do not
 necessarily have equal loadings.
 
@@ -74,7 +74,4 @@ A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877–886.
 
 Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis of existing simulations.
 \emph{Psychological Methods, 29}(2), 331–349.
-}
-\seealso{
-\code{\link{Feldtci}}, \code{\link{Cronbachci}}
 }

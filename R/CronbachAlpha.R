@@ -48,9 +48,6 @@
 #' Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis
 #' of existing simulations. \emph{Psychological Methods, 29}(2), 331–349.
 #'
-#' @seealso
-#' \code{\link{GilmerFeldtci}}, \code{\link{Feldtci}}
-#'
 #' @examples
 #' \donttest{
 #' # Simulated data

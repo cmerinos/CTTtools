@@ -1,4 +1,4 @@
-#' Angoff–Feldt Reliability for Two Parts
+#' Angoff-Feldt Reliability for Two Parts
 #'
 #' @details
 #' Let \eqn{X_1} and \eqn{X_2} denote two congeneric parts (e.g., two test halves,
@@ -20,7 +20,7 @@
 #'   }.
 #' }
 #'
-#' This coefficient reduces to the classical Spearman–Brown split-half
+#' This coefficient reduces to the classical Spearman-Brown split-half
 #' reliability when \eqn{S_1^2 = S_2^2}, but remains valid when the two parts
 #' have unequal variances or unequal effective lengths. As such,
 #' \eqn{\rho_{\mathrm{AF}}} provides an appropriate reliability estimate for
@@ -38,7 +38,7 @@
 #' limits are then obtained from the bootstrap distribution using the selected
 #' interval method.
 #'
-#' Missing values are handled by complete–case analysis (rows with any missing
+#' Missing values are handled by complete-case analysis (rows with any missing
 #' values in \code{data} or \code{group} are removed before estimation).
 #'
 #' If \code{ci = TRUE}, the function uses nonparametric bootstrap (via
@@ -46,14 +46,14 @@
 #' to construct confidence intervals using one of three methods:
 #' \itemize{
 #'   \item \code{"perc"}: percentile bootstrap interval.
-#'   \item \code{"bca"}: bias–corrected and accelerated (BCa) interval.
-#'   \item \code{"norm"}: normal–approximation interval based on the bootstrap
+#'   \item \code{"bca"}: bias-corrected and accelerated (BCa) interval.
+#'   \item \code{"norm"}: normal-approximation interval based on the bootstrap
 #'         mean and standard error.
 #' }
 #'
 #' When a grouping variable is supplied in \code{group}, the function:
 #' \enumerate{
-#'   \item Computes Angoff–Feldt reliability within each group (using the same
+#'   \item Computes Angoff-Feldt reliability within each group (using the same
 #'         bootstrap settings if \code{ci = TRUE}).
 #'   \item Compares all pairs of groups using a simple MOVER-type (Method Of
 #'         Variance Estimates Recovery) interval for the difference in
@@ -62,13 +62,13 @@
 #' }
 #'
 #' @param data A data frame with exactly two numeric columns, representing the
-#'   two parts (items, test halves, or parcels) whose Angoff–Feldt reliability
+#'   two parts (items, test halves, or parcels) whose Angoff-Feldt reliability
 #'   is to be estimated. Each row corresponds to an observation (person).
 #' @param nd Integer. Number of decimal places used to round reported
 #'   estimates, bias, standard errors, and confidence limits.
 #'   Defaults to \code{3}.
 #' @param ci Logical. If \code{TRUE}, nonparametric bootstrap confidence
-#'   intervals for the Angoff–Feldt coefficient are computed. Defaults to
+#'   intervals for the Angoff-Feldt coefficient are computed. Defaults to
 #'   \code{FALSE}.
 #' @param ci.method Character string specifying the bootstrap interval type.
 #'   One of \code{"perc"}, \code{"bca"}, or \code{"norm"} (partial matching
@@ -79,7 +79,7 @@
 #'   level for the intervals (when \code{ci = TRUE}). Defaults to \code{0.95}.
 #' @param group Optional vector (factor, character, or numeric) of length equal
 #'   to \code{nrow(data)} indicating group membership. If supplied, the
-#'   function returns group–specific coefficients and pairwise comparisons via
+#'   function returns group-specific coefficients and pairwise comparisons via
 #'   MOVER intervals. If \code{NULL} (default), only the total-sample
 #'   coefficient is reported.
 #'
@@ -87,7 +87,7 @@
 #' An invisible list with the following elements:
 #' \describe{
 #'   \item{\code{Total}}{
-#'     A data frame with one row summarizing the Angoff–Feldt reliability for
+#'     A data frame with one row summarizing the Angoff-Feldt reliability for
 #'     the full sample. Columns:
 #'     \itemize{
 #'       \item \code{N}: Number of complete cases used.
@@ -113,7 +113,7 @@
 #'   }
 #'   \item{\code{Comparisons}}{
 #'     A data frame with one row per pair of groups, summarizing MOVER-type
-#'     comparisons of Angoff–Feldt reliability (or \code{NULL} if fewer than
+#'     comparisons of Angoff-Feldt reliability (or \code{NULL} if fewer than
 #'     two groups or \code{ci = FALSE}). Columns:
 #'     \itemize{
 #'       \item \code{group1}, \code{group2}: The two groups being compared.
@@ -138,22 +138,22 @@
 #' \itemize{
 #'   \item A table labeled \code{"AngoffFeldtRho (Total)"} with the overall estimate.
 #'   \item If \code{group} is supplied, a table labeled \code{"By group:"}
-#'         with group–specific results.
+#'         with group-specific results.
 #'   \item If \code{ci = TRUE} and at least two groups are present,
 #'         a table labeled \code{"Comparisons (MOVER):"} with the pairwise
-#'         differences in Angoff–Feldt reliability.
+#'         differences in Angoff-Feldt reliability.
 #' }
 #'
 #' @references
 #' Angoff, W. H. (1953). Test reliability and effective test length.
-#' \emph{Psychometrika, 18}(1), 1–14.
+#' \emph{Psychometrika, 18}(1), 1-14.
 #'
 #' Feldt, L. S. (1975). Estimation of the reliability of a test divided into
-#' two parts of unequal length. \emph{Psychometrika, 40}(4), 557–561.
+#' two parts of unequal length. \emph{Psychometrika, 40}(4), 557-561.
 #'
 #' Feldt, L. S., & Charter, R. A. (2003). Estimating the reliability of a test
 #' split into two parts of equal or unequal length. \emph{Psychological
-#' Methods, 8}(1), 102–109. \doi{10.1037/1082-989X.8.1.102}
+#' Methods, 8}(1), 102-109. \doi{10.1037/1082-989X.8.1.102}
 #'
 #' @examples
 #' \dontrun{
@@ -170,7 +170,7 @@
 #'
 #' dat <- data.frame(part1 = part1, part2 = part2)
 #'
-#' # Overall Angoff–Feldt reliability (no CIs)
+#' # Overall Angoff-Feldt reliability (no CIs)
 #' AngoffFeldtRho(dat)
 #'
 #' # With bootstrap confidence intervals
@@ -190,7 +190,7 @@ B          = 1000,
 conf.level = 0.95,
 group      = NULL) {
 
-  ## --- Validaciones básicas ---
+  ## --- Basic Validations ---
   if (!is.data.frame(data))
     stop("'data' must be a data.frame.")
 
@@ -206,7 +206,7 @@ group      = NULL) {
   if (!is.null(group) && length(group) != nrow(data))
     stop("'group' must have the same length as the number of rows in 'data'.")
 
-  # Casos completos (incluyendo group si existe)
+  # Complete cases (including "group" if applicable)
   full_mat <- if (is.null(group)) data else cbind(data, group = group)
   keep <- stats::complete.cases(full_mat)
   if (any(!keep)) {
@@ -221,7 +221,7 @@ group      = NULL) {
   if (ci && !requireNamespace("boot", quietly = TRUE))
     stop("Package 'boot' is required for bootstrap CIs. Please install it.")
 
-  ## --- Función núcleo Angoff–Feldt (dos partes) ---
+  ## --- Angoff-Feldt Core Function (two parts) ---
   .af_rho <- function(x, y) {
     x <- as.numeric(x); y <- as.numeric(y)
     if (length(x) != length(y))
@@ -237,14 +237,14 @@ group      = NULL) {
 
     denom <- sX2 - ( (s1 - s2)^2 / sX2 )
     if (denom <= .Machine$double.eps) {
-      warning("Denominator in Angoff–Feldt formula is ~0; returning NA.")
+      warning("Denominator in Angoff-Feldt formula is ~0; returning NA.")
       return(NA_real_)
     }
     rho <- 4 * s12 / denom
     rho
   }
 
-  ## --- Bootstrap para un grupo ---
+  ## --- Bootstrap for a group ---
   .af_boot <- function(dat) {
     x <- dat[, 1]
     y <- dat[, 2]
@@ -273,7 +273,7 @@ group      = NULL) {
     bias     <- mean(bobj$t, na.rm = TRUE) - est.boot
     se       <- stats::sd(bobj$t, na.rm = TRUE)
 
-    # Extraer CI según método
+    # Extract CI according to the method
     lwr <- upr <- NA_real_
     ci_obj <- try(boot::boot.ci(bobj,
                                 conf = conf.level,
@@ -302,7 +302,7 @@ group      = NULL) {
     )
   }
 
-  ## --- MOVER para diferencias entre grupos ---
+  ## --- MOVE for differences between groups ---
   .mover_diff <- function(theta1, L1, U1,
                           theta2, L2, U2,
                           conf.level) {
@@ -323,7 +323,7 @@ group      = NULL) {
     c(diff = diff, lwr = lower, upr = upper, z = z, p = pvalue)
   }
 
-  ## --- Total (ignora 'group') ---
+  ## --- Total (excluding "group") ---
   total_res <- .af_boot(as.matrix(data))
   Total <- data.frame(
     N        = total_res$N,
@@ -334,7 +334,7 @@ group      = NULL) {
     upr.ci   = round(total_res$upr.ci, nd)
   )
 
-  ## --- Por grupo ---
+  ## --- By group ---
   by.group    <- NULL
   Comparisons <- NULL
 
@@ -342,7 +342,7 @@ group      = NULL) {
     g <- factor(group)
     lev <- levels(g)
 
-    # Resultados por grupo
+    # Results by group
     bg_list <- lapply(lev, function(L) {
       idx <- which(g == L)
       .af_boot(as.matrix(data[idx, , drop = FALSE]))
@@ -358,7 +358,7 @@ group      = NULL) {
       upr.ci    = round(vapply(bg_list, `[[`, numeric(1), "upr.ci"), nd)
     )
 
-    # Comparaciones MOVER (solo si hay CIs y ≥2 grupos)
+    # MOVER Comparisons (only if there are CIs and >= 2 groups)
     if (ci && nrow(by.group) >= 2L) {
       combs <- utils::combn(seq_len(nrow(by.group)), 2)
       comp_list <- vector("list", ncol(combs))
@@ -396,10 +396,10 @@ group      = NULL) {
     }
   }
 
-  ## --- Matriz de covarianzas total ---
+  ## --- Total covariance matrix ---
   cov.mat <- stats::cov(data, use = "complete.obs")
 
-  ## --- Impresión en consola ---
+  ## --- Console Output ---
   cat("AFrho (Total)\n")
   print(Total)
 

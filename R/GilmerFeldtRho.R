@@ -25,7 +25,7 @@
 #' @param nd Number of decimal places used to round the output.
 #'
 #' @details
-#' The Gilmer–Feldt coefficient is a classical reliability estimator suited
+#' The Gilmer-Feldt coefficient is a classical reliability estimator suited
 #' for congeneric tests, where items measure the same construct but do not
 #' necessarily have equal loadings.
 #'
@@ -57,9 +57,6 @@
 #'
 #' Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis of existing simulations.
 #' \emph{Psychological Methods, 29}(2), 331–349.
-#'
-#' @seealso
-#' \code{\link{Feldtci}}, \code{\link{Cronbachci}}
 #'
 #' @examples
 #' \donttest{
