@@ -150,8 +150,8 @@ GalfaScaled <- function(data,
     if (round.scale) s_x <- round(s_x)
   } else { # nonlinear
     if (scale.type == "percentile") {
-      cum_lower <- approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 0)$y
-      cum_upper <- approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 1)$y
+      cum_lower <- stats::approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 0)$y
+      cum_upper <- stats::approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 1)$y
       pr <- 100 * (cum_lower + 0.5 * (cum_upper - cum_lower))
       pr <- pmax(1, pmin(99, pr))
       s_x <- pr

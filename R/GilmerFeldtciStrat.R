@@ -218,7 +218,7 @@ GilmerFeldtciStrat <- function(x,
   aux <- list(
     var_total = stats::var(rowSums(scale_scores_point)),
     cov_scales = stats::cov(scale_scores_point),
-    scale_variances = apply(scale_scores_point, 2, var)
+    scale_variances = apply(scale_scores_point, 2, stats::var)
   )
 
   # Round aux elements to nd
