@@ -1,4 +1,4 @@
-#' Generalized Coefficient Alpha for Scale Scores (Gα_S)
+#' Generalized Coefficient Alpha for Scale Scores (\eqn{G\alpha_S})
 #'
 #' Implements the generalized coefficient alpha proposed by Almehrizi (2013) to
 #' estimate internal consistency reliability of scale scores (linear or nonlinear
@@ -19,13 +19,13 @@
 #' @param target.skew Numeric: reserved for future extensions (skewness of reference distribution).
 #'        Currently ignored.
 #' @param target.kurtosis Numeric: reserved for future extensions (kurtosis). Currently ignored.
-#' @param ci Logical: if TRUE, bootstrap confidence intervals for Gα_S are computed.
+#' @param ci Logical: if TRUE, bootstrap confidence intervals for \eqn{G\\alpha_S} are computed.
 #' @param ci.method Character: bootstrap method. One of "perc", "bca", or "norm".
 #' @param B Integer: number of bootstrap replicates (ignored if ci = FALSE).
 #' @param round.scale Logical: if TRUE, scale scores are rounded to the nearest integer
 #'        (e.g., RSS or RNSS as in the article).
-#' @param truncate Logical: if TRUE, forces Gα_S to the 0 to 1 interval when the estimated
-#'        error variance falls outside the admissible range \\eqn{0 \\leq \\sigma^2(s)}.
+#' @param truncate Logical: if TRUE, forces \eqn{G\\alpha_S} to the 0 to 1 interval when the estimated
+#'        error variance falls outside the admissible range \eqn{0 \\leq \\sigma^2(s)}.
 #' @param verbose Logical: if TRUE, prints progress messages during bootstrap.
 #'
 #' @return A list with the following components (each a data.frame or vector):
@@ -52,6 +52,9 @@
 #' out2 <- GalfaScaled(resp, transformation="nonlinear", scale.type="percentile",
 #'                     reference.dist="empirical")
 #' }
+#'
+#'
+#' @importFrom stats approx var
 #'
 #' @export
 GalfaScaled <- function(data,
@@ -113,7 +116,7 @@ GalfaScaled <- function(data,
   }
   props_df <- do.call(rbind, item_props)
 
-  # ---- Step 2: Lord-Wingersky recursion to obtain g(x|π) (Eqs. 16-17, p.8-9) ----
+  # ---- Step 2: Lord-Wingersky recursion to obtain g(x|pi) (Eqs. 16-17, p.8-9) ----
   first_item <- item_props[[1]]
   raw_vals <- first_item$score.point
   g_prob <- first_item$proportion
@@ -142,7 +145,7 @@ GalfaScaled <- function(data,
 
   if (transformation == "linear") {
     mean_raw <- mean(raw_scores)
-    sd_raw <- sd(raw_scores)
+    sd_raw <- stats::sd(raw_scores)
     s_x <- target.mean + (all_raw - mean_raw) / sd_raw * target.sd
     if (round.scale) s_x <- round(s_x)
   } else { # nonlinear
@@ -154,13 +157,13 @@ GalfaScaled <- function(data,
       s_x <- pr
     } else if (scale.type == "stanine") {
       if (reference.dist == "empirical") {
-        percentiles <- approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "linear")$y
+        percentiles <- stats::approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "linear")$y
         stanine_breaks <- c(0, 0.04, 0.11, 0.23, 0.40, 0.60, 0.77, 0.89, 0.96, 1)
         s_x <- findInterval(percentiles, stanine_breaks, rightmost.closed = TRUE)
         s_x <- pmin(9, pmax(1, s_x))
       } else {
-        percentiles <- approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "linear")$y
-        z <- qnorm(percentiles)
+        percentiles <- stats::approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "linear")$y
+        z <- stats::qnorm(percentiles)
         stanine <- 5 + 2 * z
         s_x <- round(stanine)
         s_x <- pmax(1, pmin(9, s_x))
@@ -175,11 +178,11 @@ GalfaScaled <- function(data,
       } else if (scale.type == "custom") {
         if (is.null(target.mean) || is.null(target.sd)) stop("For custom scale, target.mean and target.sd required.")
       }
-      cum_lower <- approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 0)$y
-      cum_upper <- approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 1)$y
+      cum_lower <- stats::approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 0)$y
+      cum_upper <- stats::approx(f_dist$raw.score, f_dist$obs.cumprob, xout = all_raw, rule = 2, method = "constant", f = 1)$y
       pr_mid <- cum_lower + 0.5 * (cum_upper - cum_lower)
       pr_mid <- pmax(1e-6, pmin(1 - 1e-6, pr_mid))
-      z <- qnorm(pr_mid)
+      z <- stats::qnorm(pr_mid)
       s_x <- target.mean + z * target.sd
       if (round.scale) s_x <- round(s_x)
     } else {
@@ -189,21 +192,21 @@ GalfaScaled <- function(data,
 
   raw2scale <- data.frame(raw.score = all_raw, scale.score = s_x)
 
-  # ---- Step 5: observed scale score variance σ²(s) ----
+  # ---- Step 5: observed scale score variance sigma^2(s) ----
   person_raw <- rowSums(data)
   scale_vals <- raw2scale$scale.score[match(person_raw, raw2scale$raw.score)]
   if (any(is.na(scale_vals))) {
-    scale_vals <- approx(raw2scale$raw.score, raw2scale$scale.score, xout = person_raw, rule = 2)$y
+    scale_vals <- stats::approx(raw2scale$raw.score, raw2scale$scale.score, xout = person_raw, rule = 2)$y
   }
   E_s <- mean(scale_vals)
   sigma2_obs_s <- mean((scale_vals - E_s)^2)
 
-  # ---- Step 6: g-distribution scale score variance σ_g²(s) ----
+  # ---- Step 6: g-distribution scale score variance sigma_g^2(s) ----
   g_raw <- g_dist$raw.score
   g_probs <- g_dist$g.prob
   g_scale <- raw2scale$scale.score[match(g_raw, raw2scale$raw.score)]
   if (any(is.na(g_scale))) {
-    g_scale <- approx(raw2scale$raw.score, raw2scale$scale.score, xout = g_raw, rule = 2)$y
+    g_scale <- stats::approx(raw2scale$raw.score, raw2scale$scale.score, xout = g_raw, rule = 2)$y
   }
   E_g_s <- sum(g_scale * g_probs)
   sigma2_g_s <- sum(g_probs * (g_scale - E_g_s)^2)
@@ -213,18 +216,18 @@ GalfaScaled <- function(data,
   E_g_x <- sum(g_dist$g.prob * g_dist$raw.score)
   sigma2_g_x <- sum(g_dist$g.prob * (g_dist$raw.score - E_g_x)^2)
 
-  # ---- Step 7: compute Gα_S (versión con warning) ----
+  # ---- Step 7: compute Galpha_S (versión con warning) ----
   n <- n_items
   error_var <- (n / (n - 1)) * (sigma2_g_s - (1/n) * sigma2_obs_s)
 
   if (error_var < 0) {
     if (truncate) {
       warning("Estimated error variance is negative (", round(error_var, 4),
-              "). Truncating to 0 (Gα_S set to 1).")
+              "). Truncating to 0 (Galpha_S set to 1).")
       error_var <- 0
     } else {
       warning("Estimated error variance is negative (", round(error_var, 4),
-              "). Gα_S > 1 is theoretically impossible; consider setting truncate=TRUE.")
+              "). Galpha_S > 1 is theoretically impossible; consider setting truncate=TRUE.")
     }
   }
   Galpha <- 1 - error_var / sigma2_obs_s
@@ -278,19 +281,19 @@ GalfaScaled <- function(data,
       # transformation mapping on bootstrap sample
       if (transformation == "linear") {
         m_raw <- mean(boot_raw)
-        sd_raw <- sd(boot_raw)
+        sd_raw <- stats::sd(boot_raw)
         s_x_boot <- target.mean + (all_raw_boot - m_raw) / sd_raw * target.sd
         if (round.scale) s_x_boot <- round(s_x_boot)
       } else {
         cum_obs_boot <- cumsum(obs_p_boot)
         if (scale.type == "percentile") {
-          cum_lower <- approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 0, rule = 2)$y
-          cum_upper <- approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 1, rule = 2)$y
+          cum_lower <- stats::approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 0, rule = 2)$y
+          cum_upper <- stats::approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 1, rule = 2)$y
           pr <- 100 * (cum_lower + 0.5 * (cum_upper - cum_lower))
           pr <- pmax(1, pmin(99, pr))
           s_x_boot <- pr
         } else if (scale.type == "stanine") {
-          percentiles <- approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, rule = 2, method = "linear")$y
+          percentiles <- stats::approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, rule = 2, method = "linear")$y
           stanine_breaks <- c(0, 0.04, 0.11, 0.23, 0.40, 0.60, 0.77, 0.89, 0.96, 1)
           s_x_boot <- findInterval(percentiles, stanine_breaks, rightmost.closed = TRUE)
           s_x_boot <- pmax(1, pmin(9, s_x_boot))
@@ -299,20 +302,20 @@ GalfaScaled <- function(data,
           else if (scale.type == "IQ1") { tmean <- 100; tsd <- 15 }
           else if (scale.type == "IQ2") { tmean <- 100; tsd <- 16 }
           else { tmean <- target.mean; tsd <- target.sd }
-          cum_lower <- approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 0, rule = 2)$y
-          cum_upper <- approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 1, rule = 2)$y
+          cum_lower <- stats::approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 0, rule = 2)$y
+          cum_upper <- stats::approx(obs_vals_boot, cum_obs_boot, xout = all_raw_boot, method = "constant", f = 1, rule = 2)$y
           pr_mid <- cum_lower + 0.5 * (cum_upper - cum_lower)
           pr_mid <- pmax(1e-6, pmin(1 - 1e-6, pr_mid))
-          z <- qnorm(pr_mid)
+          z <- stats::qnorm(pr_mid)
           s_x_boot <- tmean + z * tsd
           if (round.scale) s_x_boot <- round(s_x_boot)
         }
       }
       # observed scale variance
-      boot_scale <- approx(all_raw_boot, s_x_boot, xout = boot_raw, rule = 2)$y
+      boot_scale <- stats::approx(all_raw_boot, s_x_boot, xout = boot_raw, rule = 2)$y
       sigma2_obs_s_boot <- mean((boot_scale - mean(boot_scale))^2)
       # g scale variance
-      g_scale_boot <- approx(all_raw_boot, s_x_boot, xout = g_raw_boot, rule = 2)$y
+      g_scale_boot <- stats::approx(all_raw_boot, s_x_boot, xout = g_raw_boot, rule = 2)$y
       E_g_s_boot <- sum(g_scale_boot * g_p_boot)
       sigma2_g_s_boot <- sum(g_p_boot * (g_scale_boot - E_g_s_boot)^2)
       n_b <- n_boot
@@ -332,16 +335,16 @@ GalfaScaled <- function(data,
     }
     ci_method <- match.arg(ci.method, c("perc", "bca", "norm"))
     if (ci_method == "perc") {
-      ci_lower <- quantile(boot_reps, 0.025, na.rm = TRUE)
-      ci_upper <- quantile(boot_reps, 0.975, na.rm = TRUE)
+      ci_lower <- stats::quantile(boot_reps, 0.025, na.rm = TRUE)
+      ci_upper <- stats::quantile(boot_reps, 0.975, na.rm = TRUE)
     } else if (ci_method == "norm") {
-      se_boot <- sd(boot_reps, na.rm = TRUE)
-      ci_lower <- Galpha - qnorm(0.975) * se_boot
-      ci_upper <- Galpha + qnorm(0.975) * se_boot
+      se_boot <- stats::sd(boot_reps, na.rm = TRUE)
+      ci_lower <- Galpha - stats::qnorm(0.975) * se_boot
+      ci_upper <- Galpha + stats::qnorm(0.975) * se_boot
     } else {
       warning("BCa not fully implemented; using percentile method.")
-      ci_lower <- quantile(boot_reps, 0.025, na.rm = TRUE)
-      ci_upper <- quantile(boot_reps, 0.975, na.rm = TRUE)
+      ci_lower <- stats::quantile(boot_reps, 0.025, na.rm = TRUE)
+      ci_upper <- stats::quantile(boot_reps, 0.975, na.rm = TRUE)
     }
   }
 
@@ -383,7 +386,7 @@ GalfaScaled <- function(data,
 #' @export
 print.GalfaScaled <- function(x, ...) {
   cat("Generalized Coefficient Alpha for Scale Scores (Almehrizi, 2013)\n")
-  cat("Gα_S estimate:", x$GalphaS$estimate, "\n")
+  cat("Galpha_S estimate:", x$GalphaS$estimate, "\n")
   if (!is.na(x$GalphaS$ci.lower)) {
     cat("Bootstrap", x$GalphaS$ci.method, "CI: [", x$GalphaS$ci.lower, ", ", x$GalphaS$ci.upper, "]\n")
   }

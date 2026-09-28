@@ -2,7 +2,7 @@
 % Please edit documentation in R/GalfaScaled.R
 \name{GalfaScaled}
 \alias{GalfaScaled}
-\title{Generalized Coefficient Alpha for Scale Scores (Gα_S)}
+\title{Generalized Coefficient Alpha for Scale Scores (\eqn{G\alpha_S})}
 \usage{
 GalfaScaled(
   data,
@@ -45,7 +45,7 @@ Currently ignored.}
 
 \item{target.kurtosis}{Numeric: reserved for future extensions (kurtosis). Currently ignored.}
 
-\item{ci}{Logical: if TRUE, bootstrap confidence intervals for Gα_S are computed.}
+\item{ci}{Logical: if TRUE, bootstrap confidence intervals for \eqn{G\\alpha_S} are computed.}
 
 \item{ci.method}{Character: bootstrap method. One of "perc", "bca", or "norm".}
 
@@ -54,8 +54,8 @@ Currently ignored.}
 \item{round.scale}{Logical: if TRUE, scale scores are rounded to the nearest integer
 (e.g., RSS or RNSS as in the article).}
 
-\item{truncate}{Logical: if TRUE, forces Gα_S to the 0 to 1 interval when the estimated
-error variance falls outside the admissible range \\eqn{0 \\leq \\sigma^2(s)}.}
+\item{truncate}{Logical: if TRUE, forces \eqn{G\\alpha_S} to the 0 to 1 interval when the estimated
+error variance falls outside the admissible range \eqn{0 \\leq \\sigma^2(s)}.}
 
 \item{verbose}{Logical: if TRUE, prints progress messages during bootstrap.}
 }
@@ -85,6 +85,7 @@ out1 <- GalfaScaled(resp, transformation="linear", target.mean=50, target.sd=10)
 out2 <- GalfaScaled(resp, transformation="nonlinear", scale.type="percentile",
                     reference.dist="empirical")
 }
+
 
 }
 \references{

@@ -3,22 +3,22 @@
 #' @title Reliability and Validity of Weighted Composite Scores
 #'
 #' @description
-#' Computes the reliability and validity of a weighted composite score 
-#' following the content-based model proposed by Kane and Case (2004). 
-#' The method evaluates how well an observed weighted composite 
-#' \eqn{X_c = \sum w_i X_i} approximates a *target composite* 
-#' \eqn{T_c = \sum \alpha_i T_i}, where the target weights \eqn{\alpha_i} 
-#' are defined a priori, and the observed weights \eqn{w_i} correspond to the 
+#' Computes the reliability and validity of a weighted composite score
+#' following the content-based model proposed by Kane and Case (2004).
+#' The method evaluates how well an observed weighted composite
+#' \eqn{X_c = \sum w_i X_i} approximates a *target composite*
+#' \eqn{T_c = \sum \alpha_i T_i}, where the target weights \eqn{\alpha_i}
+#' are defined a priori, and the observed weights \eqn{w_i} correspond to the
 #' composite actually used by the practitioner.
 #'
 #' @details
 #' The method assumes a classical test theory model in which each observed score
-#' \eqn{X_i} decomposes as \eqn{X_i = T_i + e_i}, with uncorrelated errors. 
+#' \eqn{X_i} decomposes as \eqn{X_i = T_i + e_i}, with uncorrelated errors.
 #' Given:
 #'
-#' * \eqn{\Sigma_X}: observed covariance matrix of the subtests  
-#' * \eqn{r_i}: reliability of subtest \eqn{i}  
-#' * \eqn{\Sigma_T}: true-score covariance matrix  
+#' * \eqn{\Sigma_X}: observed covariance matrix of the subtests
+#' * \eqn{r_i}: reliability of subtest \eqn{i}
+#' * \eqn{\Sigma_T}: true-score covariance matrix
 #'
 #' the true-score covariance matrix is constructed as:
 #'
@@ -50,7 +50,7 @@
 #' and validity when using the user-specified \code{w} instead of \code{w0}.
 #'
 #' Finally, the function computes “subtest-deleted” versions of the composite,
-#' analogous to “alpha if item deleted”: recomputing \eqn{\text{Rel}(X_c)} 
+#' analogous to “alpha if item deleted”: recomputing \eqn{\text{Rel}(X_c)}
 #' and \eqn{\rho_{T_c X_c}} after removing each subtest and renormalizing the weights.
 #'
 #'
@@ -110,9 +110,9 @@
 #' }
 #'
 #' @references
-#' Kane, M., & Case, S. M. (2004).  
-#' *The reliability and validity of weighted composite scores.*  
-#' Applied Measurement in Education, 17(3), 221–240.  
+#' Kane, M., & Case, S. M. (2004).
+#' *The reliability and validity of weighted composite scores.*
+#' Applied Measurement in Education, 17(3), 221–240.
 #' https://doi.org/10.1207/s15324818ame1703_1
 #'
 #' @export
@@ -126,43 +126,43 @@ KCcomposite <- function(data,
                         conf.level = 0.95,
                         nd = 3,
                         seed = NULL) {
-  
+
   # -----------------------------------------
   #  Preparación y chequeos
   # -----------------------------------------
   data <- as.matrix(data)
   if (!is.numeric(data)) stop("'data' must be a numeric matrix or data.frame.")
-  
+
   n <- nrow(data)
   k <- ncol(data)
   if (k < 2) stop("At least two subtests (columns) are required.")
-  
+
   if (length(rel) != k)
     stop("'rel' must have length equal to the number of subtests.")
   if (any(rel < 0 | rel > 1, na.rm = TRUE))
     stop("'rel' must be between 0 and 1.")
-  
+
   # Pesos target (alpha)
   if (is.null(alpha)) {
     alpha <- rep(1 / k, k)
   } else {
     alpha <- alpha / sum(alpha)
   }
-  
+
   # Pesos observados (w)
   if (is.null(w)) {
     w <- alpha
   } else {
     w <- w / sum(w)
   }
-  
+
   # Pesos de contraste (w0)
   if (is.null(w0)) {
     w0 <- rep(1 / k, k)
   } else {
     w0 <- w0 / sum(w0)
   }
-  
+
   # -----------------------------------------
   #  Función interna relC / valC
   # -----------------------------------------
@@ -170,69 +170,69 @@ KCcomposite <- function(data,
     var_Tc <- as.numeric(t(alpha) %*% ST %*% alpha)
     var_Xc <- as.numeric(t(w)     %*% SX %*% w)
     cov_TX <- as.numeric(t(alpha) %*% ST %*% w)
-    
+
     validity <- cov_TX / sqrt(var_Tc * var_Xc)
     rel_comp <- as.numeric(t(w) %*% ST %*% w / var_Xc)
-    
+
     list(reliability = rel_comp, validity = validity)
   }
-  
+
   # -----------------------------------------
   #  Matrices SigmaX, SigmaT
   # -----------------------------------------
   SigmaX <- stats::cov(data, use = "pairwise.complete.obs")
   SigmaT <- SigmaX
   diag(SigmaT) <- rel * diag(SigmaX)
-  
+
   # Composite con w
   res_w  <- comp_rel_val(SigmaX, SigmaT, alpha, w)
   # Composite con w0
   res_w0 <- comp_rel_val(SigmaX, SigmaT, alpha, w0)
-  
+
   relC   <- res_w$reliability
   valC   <- res_w$validity
   relC0  <- res_w0$reliability
   valC0  <- res_w0$validity
-  
+
   w0.relC <- relC - relC0
   w0.valC <- valC - valC0
-  
+
   # -----------------------------------------
   #  Intervalos de confianza (solo si ci = TRUE)
   # -----------------------------------------
   ci_relC <- ci_valC <- ci_w0_relC <- ci_w0_valC <- c(NA, NA)
-  
+
   if (ci) {
     if (!is.null(seed)) set.seed(seed)
-    
+
     relC_boot  <- numeric(B)
     valC_boot  <- numeric(B)
     relC0_boot <- numeric(B)
     valC0_boot <- numeric(B)
-    
+
     for (b in seq_len(B)) {
       idx <- sample.int(n, size = n, replace = TRUE)
       SXb <- stats::cov(data[idx, , drop = FALSE])
       STb <- SXb
       diag(STb) <- rel * diag(SXb)
-      
+
       rb  <- comp_rel_val(SXb, STb, alpha, w)
       rb0 <- comp_rel_val(SXb, STb, alpha, w0)
-      
+
       relC_boot[b]  <- rb$reliability
       valC_boot[b]  <- rb$validity
       relC0_boot[b] <- rb0$reliability
       valC0_boot[b] <- rb0$validity
     }
-    
+
     alpha_ci <- (1 - conf.level) / 2
-    
-    ci_relC    <- quantile(relC_boot,     probs = c(alpha_ci, 1 - alpha_ci))
-    ci_valC    <- quantile(valC_boot,     probs = c(alpha_ci, 1 - alpha_ci))
-    ci_w0_relC <- quantile(relC_boot - relC0_boot, probs = c(alpha_ci, 1 - alpha_ci))
-    ci_w0_valC <- quantile(valC_boot - valC0_boot, probs = c(alpha_ci, 1 - alpha_ci))
+
+    ci_relC    <- stats::quantile(relC_boot,     probs = c(alpha_ci, 1 - alpha_ci))
+    ci_valC    <- stats::quantile(valC_boot,     probs = c(alpha_ci, 1 - alpha_ci))
+    ci_w0_relC <- stats::quantile(relC_boot - relC0_boot, probs = c(alpha_ci, 1 - alpha_ci))
+    ci_w0_valC <- stats::quantile(valC_boot - valC0_boot, probs = c(alpha_ci, 1 - alpha_ci))
   }
-  
+
   # -----------------------------------------
   #  Tabla Summary
   # -----------------------------------------
@@ -242,40 +242,40 @@ KCcomposite <- function(data,
     upr.ci   = round(c(ci_relC[2], ci_valC[2], ci_w0_relC[2], ci_w0_valC[2]), nd)
   )
   row.names(Summary) <- c("relC", "valC", "w0.relC", "w0.valC")
-  
+
   # -----------------------------------------
   #  "If subtest deleted"
   # -----------------------------------------
   subtest_names <- colnames(data)
   if (is.null(subtest_names)) subtest_names <- paste0("Subtest", seq_len(k))
-  
+
   if_subtest <- data.frame(
     subtest = subtest_names,
     relC = NA_real_,
     valC = NA_real_,
     stringsAsFactors = FALSE
   )
-  
+
   if (k >= 2) {
     for (j in seq_len(k)) {
       idxj <- setdiff(seq_len(k), j)
-      
+
       data_j  <- data[, idxj, drop = FALSE]
       rel_j   <- rel[idxj]
       alpha_j <- alpha[idxj] / sum(alpha[idxj])
       w_j     <- w[idxj] / sum(w[idxj])
-      
+
       SXj <- stats::cov(data_j, use = "pairwise.complete.obs")
       STj <- SXj
       diag(STj) <- rel_j * diag(SXj)
-      
+
       res_j <- comp_rel_val(SXj, STj, alpha_j, w_j)
-      
+
       if_subtest$relC[j] <- round(res_j$reliability, nd)
       if_subtest$valC[j] <- round(res_j$validity, nd)
     }
   }
-  
+
   # -----------------------------------------
   #  Resultado final (minimalista)
   # -----------------------------------------

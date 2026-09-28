@@ -113,6 +113,8 @@
 #' }
 #' }
 #'
+#'@importFrom stats approx var
+#'
 #' @export
 GilmerFeldtciStrat <- function(x,
                                items.Scale,
@@ -121,9 +123,9 @@ GilmerFeldtciStrat <- function(x,
                                type = c("perc", "basic", "bca"),
                                nd = 3,
                                ci = FALSE) {
-  
+
   type <- match.arg(type)
-  
+
   # ---------- 1. Data preparation and validation ----------
   x <- as.data.frame(x)
   complete <- stats::complete.cases(x)
@@ -132,11 +134,11 @@ GilmerFeldtciStrat <- function(x,
     x <- x[complete, , drop = FALSE]
   }
   if (nrow(x) < 2) stop("Not enough complete cases (need at least 2).")
-  
+
   if (!is.list(items.Scale) || length(items.Scale) < 2) {
     stop("items.Scale must be a list with at least two subscales.")
   }
-  
+
   # Convert numeric indices to column names
   items.Scale <- lapply(items.Scale, function(idx) {
     if (is.numeric(idx)) {
@@ -148,7 +150,7 @@ GilmerFeldtciStrat <- function(x,
       stop("Each element of items.Scale must be numeric indices or column names.")
     }
   })
-  
+
   all_items <- unlist(items.Scale)
   if (any(duplicated(all_items))) {
     stop("Items appear in more than one subscale. No overlap allowed.")
@@ -162,17 +164,17 @@ GilmerFeldtciStrat <- function(x,
     stop("The following columns in x are not assigned to any subscale: ",
          paste(extra_items, collapse = ", "))
   }
-  
+
   n_items_per_scale <- sapply(items.Scale, length)
   if (any(n_items_per_scale < 2)) {
     bad <- names(items.Scale)[n_items_per_scale < 2]
     stop("Each subscale must have at least 2 items. Problematic: ",
          paste(bad, collapse = ", "))
   }
-  
+
   scale_names <- names(items.Scale)
   if (is.null(scale_names)) scale_names <- paste0("Scale", seq_along(items.Scale))
-  
+
   # ---------- 2. Core functions ----------
   GFcoef <- function(mat) {
     mat <- as.matrix(mat)
@@ -188,18 +190,18 @@ GilmerFeldtciStrat <- function(x,
     Q <- (sum(D))^2
     (Q / (Q - W)) * (sum(nondiag) / total)
   }
-  
+
   stratified_rho <- function(scale_scores, gf_per_scale) {
-    sigma2_I <- apply(scale_scores, 2, var, na.rm = TRUE)
+    sigma2_I <- apply(scale_scores, 2, stats::var, na.rm = TRUE)
     total_score <- rowSums(scale_scores)
-    sigma2_total <- var(total_score, na.rm = TRUE)
+    sigma2_total <- stats::var(total_score, na.rm = TRUE)
     1 - sum(sigma2_I * (1 - gf_per_scale)) / sigma2_total
   }
-  
+
   # ---------- 3. Point estimates ----------
   data_mat <- as.matrix(x)
   n <- nrow(data_mat)
-  
+
   scale_scores_point <- matrix(NA, nrow = n, ncol = length(items.Scale))
   gf_point <- numeric(length(items.Scale))
   for (i in seq_along(items.Scale)) {
@@ -209,27 +211,27 @@ GilmerFeldtciStrat <- function(x,
     scale_scores_point[, i] <- rowSums(subdata)
   }
   colnames(scale_scores_point) <- scale_names
-  
+
   rho_strat_point <- stratified_rho(scale_scores_point, gf_point)
-  
+
   # Auxiliar calculations (without temporal large matrix)
   aux <- list(
-    var_total = var(rowSums(scale_scores_point)),
-    cov_scales = cov(scale_scores_point),
+    var_total = stats::var(rowSums(scale_scores_point)),
+    cov_scales = stats::cov(scale_scores_point),
     scale_variances = apply(scale_scores_point, 2, var)
   )
-  
+
   # Round aux elements to nd
   aux$var_total <- round(aux$var_total, nd)
   aux$cov_scales <- round(aux$cov_scales, nd)
   aux$scale_variances <- round(aux$scale_variances, nd)
-  
+
   # ---------- 4. Bootstrap (if requested) ----------
   if (ci) {
     if (!requireNamespace("boot", quietly = TRUE)) {
       stop("Package 'boot' is required for confidence intervals. Please install it.")
     }
-    
+
     boot_stat <- function(d, indices) {
       d_boot <- d[indices, , drop = FALSE]
       gf_boot <- numeric(length(items.Scale))
@@ -244,9 +246,9 @@ GilmerFeldtciStrat <- function(x,
       rho_strat_boot <- stratified_rho(scores_boot, gf_boot)
       c(rho_strat_boot, gf_boot)
     }
-    
+
     boot_out <- boot::boot(data = data_mat, statistic = boot_stat, R = B)
-    
+
     # Overall stratified CI
     ci_strat <- boot::boot.ci(boot_out, conf = conf.level, type = type, index = 1)
     if (type == "perc") {
@@ -259,7 +261,7 @@ GilmerFeldtciStrat <- function(x,
       lwr_strat <- ci_strat$bca[4]
       upr_strat <- ci_strat$bca[5]
     }
-    
+
     # CIs for each subscale
     gf_lwr <- numeric(length(items.Scale))
     gf_upr <- numeric(length(items.Scale))
@@ -276,7 +278,7 @@ GilmerFeldtciStrat <- function(x,
         gf_upr[i] <- ci_i$bca[5]
       }
     }
-    
+
     # Build output data frames with CIs
     df_strat <- data.frame(
       N = n,
@@ -291,7 +293,7 @@ GilmerFeldtciStrat <- function(x,
       lwr.ci = round(gf_lwr, nd),
       upr.ci = round(gf_upr, nd)
     )
-    
+
   } else {
     # No bootstrap: point estimates only, no CI columns
     df_strat <- data.frame(
@@ -304,7 +306,7 @@ GilmerFeldtciStrat <- function(x,
       coef = round(gf_point, nd)
     )
   }
-  
+
   list(
     GFrho.strat = df_strat,
     GFrho.scales = df_scales,

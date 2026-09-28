@@ -49,8 +49,9 @@
 #'
 #' @examples
 #' \donttest{
-#' FeldtRho(x = mydata[, 1:5], B = 500)
-#' FeldtRho(x = mydata[, 1:5], group = mydata$group)
+#' data(ctt_example)
+#' FeldtRho(x = ctt_example[, 2:6], B = 500)
+#' FeldtRho(x = ctt_example[, 2:6], group = ctt_example$sexo)
 #' }
 #'
 #' @export
