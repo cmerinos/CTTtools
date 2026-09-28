@@ -1,3 +1,20 @@
+# CTTtools 0.2.0
+
+## New features
+
+* Added Feldt reliability coefficient.
+* Added Gilmer-Feldt congeneric reliability coefficient.
+* Added stratified Gilmer-Feldt reliability estimation.
+* Added Generalized Coefficient Alpha for Scale Scores.
+* Added Composite Reliability and Validity According to Kane & Case (2004)
+* Expanded support for congeneric measurement models.
+
+## Internal changes
+
+* Improved package structure and documentation.
+* Expanded example dataset coverage: ctt_example.
+* Maintained clean R CMD check status.
+
 # CTTtools 0.1.0
 
 ## New features
