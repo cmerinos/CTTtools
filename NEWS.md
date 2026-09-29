@@ -1,3 +1,19 @@
+# CTTtools 0.3.0
+
+## New features
+
+* Added practical score precision indices based on reliability coefficients.
+* Added confidence interval width estimation expressed in score units.
+* Added true-score and error variance decomposition tools.
+* Added Probability of Distinct Test Scores (PDTS) analysis.
+* Expanded support for score precision, discrimination, and interpretation under Classical Test Theory.
+
+## Internal changes
+
+* Improved documentation and examples.
+* Expanded use of the synthetic dataset `ctt_example`.
+* Maintained clean R CMD check status with no errors, warnings, or notes.
+
 # CTTtools 0.2.0
 
 ## New features
