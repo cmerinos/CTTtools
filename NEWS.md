@@ -1,7 +1,10 @@
-# CTTtools 0.3.1
+# CTTtools 0.4.0
 
 ## New features
 * Function for Local Structural Equation Modeling (LSEM) for Reliability and Standard Error of Measurement, for unidimensional and continuos-item model
+* Alpha-Omega Discrepancy and Related Statistics, based in structural equations modeling.
+* Bootstrap Confidence Intervals for Eigenvalues for a quick dimensionality check for a set of questionnaire items.
+* Horst's Adjustment of Cronbach's Alpha / KR-20 for Dispersion of Item Difficulties, but like diagnostic tool.
 
 # CTTtools 0.3.0
 
