@@ -1,3 +1,8 @@
+# CTTtools 0.3.1
+
+## New features
+* Function for Local Structural Equation Modeling (LSEM) for Reliability and Standard Error of Measurement, for unidimensional and continuos-item model
+
 # CTTtools 0.3.0
 
 ## New features
