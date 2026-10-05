@@ -16,10 +16,16 @@ Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Suggests: 
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    ggplot2
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
 Imports: 
-    boot
+    boot,
+    lavaan,
+    sirt,
+    psych,
+    pbapply,
+    rlang
 Depends: 
     R (>= 3.5)

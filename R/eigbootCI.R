@@ -22,6 +22,10 @@
 #'   Attributes: \code{boot_eigs}, \code{cor_type}, \code{n_iter},
 #'   \code{ci_level}, and \code{plot} (a ggplot object that can be
 #'   retrieved and re-rendered later).
+#'
+#' @importFrom rlang .data
+#'
+#' @export
 eigbootCI <- function(data,
                         n_iter   = 500,
                         cor_type = c("pearson", "polychoric"),
@@ -30,9 +34,9 @@ eigbootCI <- function(data,
                         n_cores  = NULL,
                         plot     = TRUE,
                         seed     = 123) {
-  
+
   cor_type <- match.arg(cor_type)
-  
+
   # Preserve the caller's RNG state so the function has no global side
   # effects (CRAN-friendly).
   if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
@@ -41,11 +45,11 @@ eigbootCI <- function(data,
             add = TRUE)
   }
   set.seed(seed)
-  
+
   data <- as.data.frame(data)
   n <- nrow(data)
   p <- ncol(data)
-  
+
   # Internal helper: descending eigenvalues of the chosen correlation
   # matrix; returns a vector of NAs on failure so iterations can be
   # dropped by the CI step.
@@ -62,10 +66,10 @@ eigbootCI <- function(data,
     sort(eigen(R, symmetric = TRUE, only.values = TRUE)$values,
          decreasing = TRUE)
   }
-  
+
   # Observed eigenvalues.
   obs_eigs <- compute_eigs(data)
-  
+
   # Bootstrap resampling with progress bar.
   cl <- NULL
   if (isTRUE(parallel)) {
@@ -75,7 +79,7 @@ eigbootCI <- function(data,
     cl <- parallel::makeCluster(n_cores)
     on.exit(parallel::stopCluster(cl), add = TRUE)
   }
-  
+
   boot_list <- pbapply::pblapply(
     seq_len(n_iter),
     function(i) {
@@ -85,14 +89,14 @@ eigbootCI <- function(data,
     cl = cl
   )
   boot_eigs <- do.call(rbind, boot_list)
-  
+
   # Percentile CIs.
   alpha <- 1 - ci_level
   lower <- apply(boot_eigs, 2, stats::quantile,
                  probs = alpha / 2,     na.rm = TRUE)
   upper <- apply(boot_eigs, 2, stats::quantile,
                  probs = 1 - alpha / 2, na.rm = TRUE)
-  
+
   out <- data.frame(
     component  = seq_len(p),
     eigenvalue = obs_eigs,
@@ -104,13 +108,13 @@ eigbootCI <- function(data,
   attr(out, "n_iter")    <- n_iter
   attr(out, "ci_level")  <- ci_level
   class(out) <- c("eig_boot", class(out))
-  
+
   # Build the scree plot and attach it to the result. Storing it as an
   # attribute avoids creating any object in the caller's environment
   # while still letting users re-render it later via attr(x, "plot").
   plot_df <- out
   plot_df$component <- factor(plot_df$component, levels = plot_df$component)
-  
+
   p_out <- ggplot2::ggplot(
     plot_df,
     ggplot2::aes(x = .data$component, y = .data$eigenvalue, group = 1)
@@ -135,10 +139,10 @@ eigbootCI <- function(data,
     ) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
-  
+
   attr(out, "plot") <- p_out
-  
+
   if (isTRUE(plot)) print(p_out)
-  
+
   invisible(out)
 }

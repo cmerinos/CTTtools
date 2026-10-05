@@ -74,8 +74,8 @@ the global permutation-based p-values for each LSEM parameter.}
 \description{
 Dynamically estimates composite reliability (McDonald's omega or Cronbach's
 alpha), the Standard Error of Measurement (SEM) on the observed composite
-score, and two derived classical test theory (CTT) indices — the
-signal-to-noise ratio and the CTT precision — along a continuous moderator
+score, and two derived classical test theory (CTT) indices (the
+signal-to-noise ratio and the CTT precision) along a continuous moderator
 using Local Structural Equation Modeling (LSEM; Hildebrandt, Wilhelm, &
 Robitzsch, 2016). Optionally, permutation tests
 (\code{sirt::lsem.permutationTest}) are integrated to assess whether the

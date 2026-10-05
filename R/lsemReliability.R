@@ -1,11 +1,19 @@
+# Column names used within ggplot2::aes(). They are declared here so that
+# R CMD check does not flag them as unbound global variables. The
+# ggplot2 aesthetic mappings use non-standard evaluation and are not
+# statically inspectable.
+utils::globalVariables(c(
+  "moderator", "value.plot", "ymin.plot", "ymax.plot", "metric"
+))
+
 #' Local Structural Equation Modeling (LSEM) for Reliability and Standard
 #' Error of Measurement
 #'
 #' @description
 #' Dynamically estimates composite reliability (McDonald's omega or Cronbach's
 #' alpha), the Standard Error of Measurement (SEM) on the observed composite
-#' score, and two derived classical test theory (CTT) indices — the
-#' signal-to-noise ratio and the CTT precision — along a continuous moderator
+#' score, and two derived classical test theory (CTT) indices (the
+#' signal-to-noise ratio and the CTT precision) along a continuous moderator
 #' using Local Structural Equation Modeling (LSEM; Hildebrandt, Wilhelm, &
 #' Robitzsch, 2016). Optionally, permutation tests
 #' (\code{sirt::lsem.permutationTest}) are integrated to assess whether the
@@ -161,12 +169,8 @@
 #'
 #' @importFrom sirt lsem.estimate lsem.permutationTest
 #' @importFrom lavaan lavaanify lavNames
-#' @importFrom dplyr mutate select all_of
-#' @importFrom tidyr pivot_longer
-#' @importFrom ggplot2 ggplot aes geom_line geom_point geom_errorbar labs
-#'   theme_minimal facet_wrap
-#' @importFrom stats aggregate
-#' @importFrom magrittr %>%
+#' @importFrom stats aggregate reshape
+#'
 #' @export
 lsemReliability <- function(data,
                              model.sintax,
@@ -359,47 +363,55 @@ lsemReliability <- function(data,
   # and their SEs are set to NA to avoid division by values indistinguishable
   # from zero.
   # =========================================================================
-  final.results <- grid.results %>%
-    dplyr::mutate(
-      S     = sum_lambda,
-      a     = (sum_lambda^2) * var_F,
-      b     = sum_theta,
-      var_S = sum_lambda_se2,
-      var_b = sum_theta_se2,
-      var_a = 4 * (sum_lambda^2) * (var_F^2) * var_S +
-        (sum_lambda^4) * (var_F_se^2),
+  # --- Elemental components by grid point ----------------------
+  S        <- grid.results$sum_lambda
+  var_F    <- grid.results$var_F
+  var_F_se <- grid.results$var_F_se
+  b        <- grid.results$sum_theta
+  var_S    <- grid.results$sum_lambda_se2
+  var_b    <- grid.results$sum_theta_se2
 
-      ## --- Reliability -----------------------------------------------------
-      rho.est = a / (a + b),
-      rho.se  = sqrt((b^2 * var_a + a^2 * var_b) / (a + b)^4),
+  a <- (S^2) * var_F
 
-      ## --- Observed-score SEM ---------------------------------------------
-      sem.est = sqrt(b),
-      sem.se  = sqrt(var_b) / (2 * sqrt(b)),
+  # --- Variance of a Using the Delta Method --------------------------------------
+  var_a <- 4 * (S^2) * (var_F^2) * var_S + (S^4) * (var_F_se^2)
 
-      ## --- CTT signal-to-noise ratio --------------------------------------
-      snr.est = a / b,
-      snr.se  = sqrt((var_a / b^2) + (a^2 * var_b) / b^4),
+  ## --- Reliability -----------------------------------------------------
+  rho.est <- a / (a + b)
+  rho.se  <- sqrt((b^2 * var_a + a^2 * var_b) / (a + b)^4)
 
-      ## --- CTT precision (1 / SEM^2) --------------------------------------
-      precision.est = 1 / b,
-      precision.se  = sqrt(var_b) / b^2,
+  ## --- Observed-score SEM ---------------------------------------------
+  sem.est <- sqrt(b)
+  sem.se  <- sqrt(var_b) / (2 * sqrt(b))
 
-      var.composite = a + b,
-      sd.composite  = sqrt(var.composite)
-    ) %>%
-    # Numerical guard: NA-out ratio-based indices when b is effectively zero.
-    dplyr::mutate(
-      snr.est       = ifelse(b < b.tol, NA_real_, snr.est),
-      snr.se        = ifelse(b < b.tol, NA_real_, snr.se),
-      precision.est = ifelse(b < b.tol, NA_real_, precision.est),
-      precision.se  = ifelse(b < b.tol, NA_real_, precision.se)
-    ) %>%
-    dplyr::select(grid_index, moderator,
-                  rho.est, rho.se,
-                  sem.est, sem.se,
-                  snr.est, snr.se,
-                  precision.est, precision.se)
+  ## --- CTT signal-to-noise ratio --------------------------------------
+  snr.est <- a / b
+  snr.se  <- sqrt((var_a / b^2) + (a^2 * var_b) / b^4)
+
+  ## --- CTT precision (1 / SEM^2) --------------------------------------
+  precision.est <- 1 / b
+  precision.se  <- sqrt(var_b) / b^2
+
+  # Numerical guard: NA-out ratio-based indices when b is effectively zero.
+  bad <- b < b.tol
+  snr.est[bad]       <- NA_real_
+  snr.se[bad]        <- NA_real_
+  precision.est[bad] <- NA_real_
+  precision.se[bad]  <- NA_real_
+
+  # --- Assembling the final data frame of metrics -------------------------
+  final.results <- data.frame(
+    grid_index    = grid.results$grid_index,
+    moderator     = grid.results$moderator,
+    rho.est       = rho.est,
+    rho.se        = rho.se,
+    sem.est       = sem.est,
+    sem.se        = sem.se,
+    snr.est       = snr.est,
+    snr.se        = snr.se,
+    precision.est = precision.est,
+    precision.se  = precision.se
+  )
 
   # =========================================================================
   # Step 9. Filter output columns according to `what` and rename to public
@@ -459,16 +471,25 @@ lsemReliability <- function(data,
     )
     perm.table <- lsem.perm$teststat
   }
-
   # =========================================================================
   # Step 11. Optional plotting
   # -------------------------------------------------------------------------
+  # ggplot2 is listed in Suggests: it is only required when plot = TRUE. The
+  # aesthetic mappings use non-standard evaluation, so the column names
+  # involved are declared in utils::globalVariables() to satisfy R CMD check.
   # SNR and precision are ratio-scale quantities that grow without bound as
-  # rho -> 1; plotting them on a base-10 logarithmic axis keeps the panel
+  # rho -> 1; they are drawn on a base-10 logarithmic axis to keep all panels
   # readable across grid points. Reliability and SEM remain on their natural
   # (linear) scales.
   # =========================================================================
   if (plot) {
+    if (!requireNamespace("ggplot2", quietly = TRUE)) {
+      stop("Package 'ggplot2' is required when plot = TRUE. ",
+           "Install it with install.packages('ggplot2'), ",
+           "or call lsemReliability(..., plot = FALSE).")
+    }
+
+    # --- Select the columns to be plotted ---------------------------------
     value.cols <- intersect(
       c(rho, "sem", "snr", "precision"),
       colnames(final.results)
@@ -478,61 +499,68 @@ lsemReliability <- function(data,
       colnames(final.results)
     )
 
-    plot.data <- tidyr::pivot_longer(
-      final.results,
-      cols      = dplyr::all_of(c(value.cols, se.cols)),
-      names_to  = "variable",
-      values_to = "value"
+    # --- Long format in base R (avoids tidyr::pivot_longer) --------------
+    long.est <- reshape(
+      final.results[, c("grid_index", "moderator", value.cols)],
+      varying   = value.cols,
+      v.names   = "value",
+      timevar   = "metric",
+      times     = value.cols,
+      direction = "long"
     )
+    long.se <- reshape(
+      final.results[, c("grid_index", se.cols)],
+      varying   = se.cols,
+      v.names   = "se",
+      timevar   = "metric",
+      times     = se.cols,
+      direction = "long"
+    )
+    # `reshape` preserves the original column labels in `timevar`; we
+    # homogenize them with the metric names by stripping the ".se" suffix.
+    long.se$metric <- sub("\\.se$", "", long.se$metric)
+    long.se$id     <- NULL
 
-    is.se            <- grepl("\\.se$", plot.data$variable)
-    plot.data$type   <- ifelse(is.se, "se", "est")
-    plot.data$metric <- sub("\\.se$", "", plot.data$variable)
-
-    est.data <- plot.data[plot.data$type == "est",
-                          c("grid_index", "moderator", "metric", "value")]
-    se.data  <- plot.data[plot.data$type == "se",
-                          c("grid_index", "metric", "value")]
-    colnames(se.data)[colnames(se.data) == "value"] <- "se"
-
-    plot.data <- merge(est.data, se.data,
+    plot.data <- merge(long.est, long.se,
                        by = c("grid_index", "metric"), all.x = TRUE)
-    plot.data$ymin <- plot.data$value - plot.data$se
-    plot.data$ymax <- plot.data$value + plot.data$se
 
-    # Safe log10 that returns NA instead of NaN/-Inf for non-positive values.
+    # --- Safe log10 transform for SNR and precision -----------------------
     safe.log10 <- function(x) ifelse(x > 0, log10(x), NA_real_)
-
     is.log.metric <- plot.data$metric %in% c("snr", "precision")
     plot.data$value.plot <- ifelse(is.log.metric,
                                    safe.log10(plot.data$value),
                                    plot.data$value)
     plot.data$ymin.plot  <- ifelse(is.log.metric,
-                                   safe.log10(plot.data$ymin),
-                                   plot.data$ymin)
+                                   safe.log10(plot.data$value - plot.data$se),
+                                   plot.data$value - plot.data$se)
     plot.data$ymax.plot  <- ifelse(is.log.metric,
-                                   safe.log10(plot.data$ymax),
-                                   plot.data$ymax)
+                                   safe.log10(plot.data$value + plot.data$se),
+                                   plot.data$value + plot.data$se)
 
-    # Keep a stable panel order regardless of `what`.
+    # --- Stable panel ordering --------------------------------------------
     panel.levels <- c(rho, "sem", "snr", "precision")
-    plot.data$metric <- factor(plot.data$metric,
-                               levels = intersect(panel.levels,
-                                                  unique(plot.data$metric)))
+    plot.data$metric <- factor(
+      plot.data$metric,
+      levels = intersect(panel.levels, unique(plot.data$metric))
+    )
 
-    p <- ggplot2::ggplot(plot.data,
-                         ggplot2::aes(x = moderator, y = value.plot)) +
+    # --- Figure -----------------------------------------------------------
+    p <- ggplot2::ggplot(
+      plot.data,
+      ggplot2::aes(x = moderator, y = value.plot)
+    ) +
       ggplot2::geom_line(linewidth = 1.1, color = "steelblue") +
       ggplot2::geom_point(size = 2.5, color = "steelblue") +
-      ggplot2::geom_errorbar(ggplot2::aes(ymin = ymin.plot,
-                                          ymax = ymax.plot),
-                             width = 0, color = "steelblue", alpha = 0.6) +
+      ggplot2::geom_errorbar(
+        ggplot2::aes(ymin = ymin.plot, ymax = ymax.plot),
+        width = 0, color = "steelblue", alpha = 0.6
+      ) +
       ggplot2::facet_wrap(~metric, scales = "free_y") +
       ggplot2::labs(
         title    = paste0("Conditional LSEM Psychometric Analysis ",
                           "(Metric: ", toupper(rho), ")"),
-        subtitle = paste0("Continuous evaluation across moderator: ", moderator,
-                          ". SNR and precision on log10 scale."),
+        subtitle = paste0("Continuous evaluation across moderator: ",
+                          moderator, ". SNR and precision on log10 scale."),
         x        = paste("Moderator:", moderator),
         y        = "Estimated value (log10 for SNR / precision)"
       ) +

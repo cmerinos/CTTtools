@@ -175,20 +175,23 @@ HorstAlpha(dat2, group = grp, B = 500)
 
 }
 \references{
-Horst, P. (1953). Correcting the Kuder-Richardson reliability for
-dispersion of item difficulties. \emph{Psychological Bulletin,
-50}(5), 371--374.
+Horst, P. (1953). Correcting the Kuder-Richardson reliability for dispersion of
+item difficulties. Psychological Bulletin, 50(5), 371-374. https://doi.org/10.1037/h0062012
 
 Carroll, J. B. (1945). The effect of difficulty and chance success
 on correlation between items or between tests.
-\emph{Psychometrika, 10}(1), 1--19.
+\emph{Psychometrika, 10}(1), 1-19.
 
 Loevinger, J. (1948). The technique of homogeneous tests.
-\emph{Psychological Bulletin, 45}(6), 507--529.
+\emph{Psychological Bulletin, 45}(6), 507-529.
 
 Cho, E. (2016). Making reliability reliable: A systematic approach
 to reliability coefficients. \emph{Organizational Research Methods,
-19}(4), 651--682.
+19}(4), 651-682.
+
+Merino, C., & Charter, R. (2010). Modificacion Horst al Coeficiente KR - 20
+por Dispersion de la Dificultad de los items. Interamerican Journal of
+Psychology, 44, 274-278.
 }
 \seealso{
 \code{\link{CronbachAlpha}}
