@@ -47,9 +47,9 @@
 #' set.seed(123)
 #' resp <- matrix(rbinom(5000, 1, 0.6), ncol=10)
 #' # Linear transformation to T-scores (mean=50, SD=10)
-#' out1 <- GalfaScaled(resp, transformation="linear", target.mean=50, target.sd=10)
+#' out1 <- GalphaScaled(resp, transformation="linear", target.mean=50, target.sd=10)
 #' # Nonlinear: percentile ranks (empirical)
-#' out2 <- GalfaScaled(resp, transformation="nonlinear", scale.type="percentile",
+#' out2 <- GalphaScaled(resp, transformation="nonlinear", scale.type="percentile",
 #'                     reference.dist="empirical")
 #' }
 #'
@@ -57,7 +57,7 @@
 #' @importFrom stats approx var
 #'
 #' @export
-GalfaScaled <- function(data,
+GalphaScaled <- function(data,
                         transformation = "linear",
                         scale.type = NULL,
                         target.mean = NULL,
@@ -248,7 +248,7 @@ GalfaScaled <- function(data,
   # ---- Step 10: Bootstrap (if ci = TRUE) ----
   ci_lower <- ci_upper <- NA
   if (ci) {
-    # Internal bootstrap function (no recursion to GalfaScaled)
+    # Internal bootstrap function (no recursion to GalphaScaled)
     boot_one <- function(indices) {
       boot_data <- data[indices, ]
       n_boot <- ncol(boot_data)
@@ -376,15 +376,15 @@ GalfaScaled <- function(data,
                  se.measurement = sem_df,
                  raw.to.scale = raw2scale_out,
                  GalphaS = galpha_out)
-  class(result) <- c("GalfaScaled", "list")
+  class(result) <- c("GalphaScaled", "list")
   return(result)
 }
 
-#' Print method for GalfaScaled objects
-#' @param x An object of class "GalfaScaled"
+#' Print method for GalphaScaled objects
+#' @param x An object of class "GalphaScaled"
 #' @param ... Additional arguments (unused)
 #' @export
-print.GalfaScaled <- function(x, ...) {
+print.GalphaScaled <- function(x, ...) {
   cat("Generalized Coefficient Alpha for Scale Scores (Almehrizi, 2013)\n")
   cat("Galpha_S estimate:", x$GalphaS$estimate, "\n")
   if (!is.na(x$GalphaS$ci.lower)) {
