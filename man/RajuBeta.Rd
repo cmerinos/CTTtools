@@ -104,9 +104,9 @@ is typically asymmetric (Cho, 2016).
 }
 \examples{
 \donttest{
-# Two strata of unequal length
-RajuBeta(x = ctt_example[, 19:25],
-         strata = list(A = 19:21, B = 22:25), B = 200)
+RajuBeta(x = ctt_example[, c(2:7)],
+B = 1000, strata = list(A = c("A1","A2","A3"),
+B = c("A4","A5", "A6")))
 
 # Item-level: beta_k reduces to Cronbach's alpha
 RajuBeta(x = ctt_example[, 19:25], B = 200)
