@@ -3,6 +3,7 @@
 S3method(print,GalphaScaled)
 export(AngoffFeldtRho)
 export(CronbachAlpha)
+export(FeldtRajuRho)
 export(FeldtRho)
 export(GalphaScaled)
 export(GilmerFeldtRho)
@@ -19,6 +20,10 @@ export(omegaHA)
 export(reliabwidth)
 export(scorePrecision)
 export(trueScorePartition)
+importFrom(boot,
+  boot,
+  boot.ci
+)
 importFrom(lavaan,
   lavNames,
   lavaanify
