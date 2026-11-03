@@ -33,7 +33,7 @@ proportion between 0 and 1.}
 
 \item{use_t_dist}{Logical; if TRUE uses the t-distribution with n-1 df;
 if FALSE (default) uses the normal quantile (1.96 for alpha = 0.05),
-matching the original SPSS macro and Müller (2006). The t-distribution
+matching the original SPSS macro and Muller (2006). The t-distribution
 option is an extension for very small samples (n < 30) and is not part
 of the original formulation.}
 
@@ -41,7 +41,7 @@ of the original formulation.}
 
 \item{method_ci}{Method for the confidence interval:
 \itemize{
-\item \code{"empirical"} (default): uses standard errors from Müller's
+\item \code{"empirical"} (default): uses standard errors from Muller's
 (2006) simulations (SE = 0.005 for n >= 50; 0.010 for 25 <= n < 50;
 0.020 for n < 25). Recommended, as it accounts for the
 non-independence of pairwise comparisons.
@@ -88,7 +88,7 @@ Test Theory (CTT), along with confidence intervals, sample descriptives,
 an optional kernel density plot of pairwise differences, and the full
 matrix of pairwise signed differences.
 }
-\section{Interpreting PDTS (Müller, 2006)}{
+\section{Interpreting PDTS (Muller, 2006)}{
 
 Suggested interpretation categories:
 \itemize{
@@ -103,7 +103,7 @@ Suggested interpretation categories:
 
 \section{Confidence intervals}{
 
-The \code{"empirical"} method uses standard errors derived from Müller's
+The \code{"empirical"} method uses standard errors derived from Muller's
 (2006) simulation study. These account for the non-independence of pairwise
 comparisons and are the recommended choice. The \code{"wilson"} and
 \code{"wald"} methods assume independent pairs and typically produce
@@ -135,7 +135,7 @@ res3 <- PDTSctt(scores, reliability = 0.85,
 
 }
 \references{
-Müller, J. M. (2006). The probability of obtaining two statistically different
+Muller, J. M. (2006). The probability of obtaining two statistically different
 test scores as a test index. \emph{Educational and Psychological Measurement},
 66(4), 601-611.
 

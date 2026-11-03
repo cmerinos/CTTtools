@@ -134,7 +134,7 @@ group = ctt_example$sexo)
 \references{
 de Vet, H. C. W., Bouter, L. M., Bezemer, P. D., & Beurskens, A. J. (2021). Reproducibility
 and responsiveness of evaluative outcome measures. Theoretical considerations illustrated by
-an empirical example. \emph{Int J Technol Assess Health Care, 17}, 479–487. \doi{10.1017/S0266462301106148}
+an empirical example. \emph{Int J Technol Assess Health Care, 17}, 479-487. \doi{10.1017/S0266462301106148}
 
 Terluin, B., Knol, D.L., Terwee, C.B., & de Vet, H. C. W. (2009). Understanding Ferguson's delta:
 time to say good-bye?. \emph{Health Qual Life Outcomes 7, 38}. \doi{10.1186/1477-7525-7-38}

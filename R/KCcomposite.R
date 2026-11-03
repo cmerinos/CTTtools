@@ -49,8 +49,8 @@
 #' the method also reports the improvement (difference) in composite reliability
 #' and validity when using the user-specified \code{w} instead of \code{w0}.
 #'
-#' Finally, the function computes “subtest-deleted” versions of the composite,
-#' analogous to “alpha if item deleted”: recomputing \eqn{\text{Rel}(X_c)}
+#' Finally, the function computes "subtest-deleted" versions of the composite,
+#' analogous to "alpha if item deleted": recomputing \eqn{\text{Rel}(X_c)}
 #' and \eqn{\rho_{T_c X_c}} after removing each subtest and renormalizing the weights.
 #'
 #'
@@ -72,7 +72,7 @@
 #' A list with four elements:
 #' \describe{
 #'   \item{\code{Summary}}{
-#'     A 4×3 table with:
+#'     A 4x3 table with:
 #'       \itemize{
 #'         \item \code{relC}: composite reliability
 #'         \item \code{valC}: composite validity
@@ -112,7 +112,7 @@
 #' @references
 #' Kane, M., & Case, S. M. (2004).
 #' *The reliability and validity of weighted composite scores.*
-#' Applied Measurement in Education, 17(3), 221–240.
+#' Applied Measurement in Education, 17(3), 221-240.
 #' https://doi.org/10.1207/s15324818ame1703_1
 #'
 #' @export
@@ -128,7 +128,7 @@ KCcomposite <- function(data,
                         seed = NULL) {
 
   # -----------------------------------------
-  #  Preparación y chequeos
+  #  Preparation and Checkups
   # -----------------------------------------
   data <- as.matrix(data)
   if (!is.numeric(data)) stop("'data' must be a numeric matrix or data.frame.")
@@ -142,21 +142,21 @@ KCcomposite <- function(data,
   if (any(rel < 0 | rel > 1, na.rm = TRUE))
     stop("'rel' must be between 0 and 1.")
 
-  # Pesos target (alpha)
+  # target weight (alpha)
   if (is.null(alpha)) {
     alpha <- rep(1 / k, k)
   } else {
     alpha <- alpha / sum(alpha)
   }
 
-  # Pesos observados (w)
+  # Obseved weight (w)
   if (is.null(w)) {
     w <- alpha
   } else {
     w <- w / sum(w)
   }
 
-  # Pesos de contraste (w0)
+  # Contraste weights (w0)
   if (is.null(w0)) {
     w0 <- rep(1 / k, k)
   } else {
@@ -164,7 +164,7 @@ KCcomposite <- function(data,
   }
 
   # -----------------------------------------
-  #  Función interna relC / valC
+  #  Internal function relC / valC
   # -----------------------------------------
   comp_rel_val <- function(SX, ST, alpha, w) {
     var_Tc <- as.numeric(t(alpha) %*% ST %*% alpha)
@@ -178,7 +178,7 @@ KCcomposite <- function(data,
   }
 
   # -----------------------------------------
-  #  Matrices SigmaX, SigmaT
+  #  Matrixs SigmaX, SigmaT
   # -----------------------------------------
   SigmaX <- stats::cov(data, use = "pairwise.complete.obs")
   SigmaT <- SigmaX
@@ -198,7 +198,7 @@ KCcomposite <- function(data,
   w0.valC <- valC - valC0
 
   # -----------------------------------------
-  #  Intervalos de confianza (solo si ci = TRUE)
+  #  Confidence Intervals (only if ci = TRUE)
   # -----------------------------------------
   ci_relC <- ci_valC <- ci_w0_relC <- ci_w0_valC <- c(NA, NA)
 
@@ -277,7 +277,7 @@ KCcomposite <- function(data,
   }
 
   # -----------------------------------------
-  #  Resultado final (minimalista)
+  #  Final result
   # -----------------------------------------
   list(
     Summary   = Summary,

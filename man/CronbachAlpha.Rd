@@ -37,7 +37,7 @@ alpha's sampling distribution can deviate substantially from normality,
 especially in congeneric measurement conditions (Cho, 2016, 2021, 2024).
 }
 \details{
-Cronbach's alpha assumes tau–equivalence, but it is routinely applied in
+Cronbach's alpha assumes tau-equivalence, but it is routinely applied in
 congeneric scenarios. Bootstrap resampling provides more accurate interval
 estimates under such violations.
 
@@ -45,7 +45,7 @@ Output is either a single data frame (if \code{group = NULL}) or a list
 containing:
 \itemize{
 \item \code{Total}: Alpha estimate and CI for the whole sample.
-\item \code{by.group}: Group–specific results.
+\item \code{by.group}: Group-specific results.
 }
 }
 \examples{
@@ -63,11 +63,11 @@ CronbachAlpha(dat, group = group, B = 500)
 }
 \references{
 Cho, E. (2016). Making reliability reliable: A systematic approach
-to reliability coefficients. \emph{Organizational Research Methods, 19}(4), 651–682.
+to reliability coefficients. \emph{Organizational Research Methods, 19}(4), 651-682.
 
 Cho, E. (2021). Neither Cronbach's Alpha nor McDonald's Omega:
-A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877–886.
+A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877-886.
 
 Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis
-of existing simulations. \emph{Psychological Methods, 29}(2), 331–349.
+of existing simulations. \emph{Psychological Methods, 29}(2), 331-349.
 }

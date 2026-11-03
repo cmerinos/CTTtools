@@ -45,7 +45,7 @@ Defaults to equal weights \eqn{1/k}.}
 A list with four elements:
 \describe{
 \item{\code{Summary}}{
-A 4×3 table with:
+A 4x3 table with:
 \itemize{
 \item \code{relC}: composite reliability
 \item \code{valC}: composite validity
@@ -114,8 +114,8 @@ A contrast set of weights \code{w0} is provided (default: equal weights), so
 the method also reports the improvement (difference) in composite reliability
 and validity when using the user-specified \code{w} instead of \code{w0}.
 
-Finally, the function computes “subtest-deleted” versions of the composite,
-analogous to “alpha if item deleted”: recomputing \eqn{\text{Rel}(X_c)}
+Finally, the function computes "subtest-deleted" versions of the composite,
+analogous to "alpha if item deleted": recomputing \eqn{\text{Rel}(X_c)}
 and \eqn{\rho_{T_c X_c}} after removing each subtest and renormalizing the weights.
 }
 \examples{
@@ -140,6 +140,6 @@ KCcomposite(
 \references{
 Kane, M., & Case, S. M. (2004).
 \emph{The reliability and validity of weighted composite scores.}
-Applied Measurement in Education, 17(3), 221–240.
+Applied Measurement in Education, 17(3), 221-240.
 https://doi.org/10.1207/s15324818ame1703_1
 }

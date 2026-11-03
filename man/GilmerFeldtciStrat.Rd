@@ -2,7 +2,7 @@
 % Please edit documentation in R/GilmerFeldtciStrat.R
 \name{GilmerFeldtciStrat}
 \alias{GilmerFeldtciStrat}
-\title{Gilmer–Feldt Stratified Congeneric Reliability Coefficient with Bootstrap CI}
+\title{Gilmer-Feldt Stratified Congeneric Reliability Coefficient with Bootstrap CI}
 \usage{
 GilmerFeldtciStrat(
   x,
@@ -39,56 +39,56 @@ A list with three components:
 \item{GFrho.strat}{Data frame with the overall stratified reliability estimate
 and (if \code{ci = TRUE}) its bootstrap confidence interval.}
 \item{GFrho.scales}{Data frame with each subscale's name, number of items,
-Gilmer–Feldt reliability estimate, and (if \code{ci = TRUE}) its CI.}
+Gilmer-Feldt reliability estimate, and (if \code{ci = TRUE}) its CI.}
 \item{Auxiliar}{List containing intermediate results (rounded to \code{nd} decimals):
 - \code{var_total}: variance of the total score
 - \code{cov_scales}: covariance matrix of subscale total scores
 - \code{scale_variances}: variances of subscale total scores}
 }
 \description{
-Computes a stratified version of the Gilmer–Feldt reliability coefficient
+Computes a stratified version of the Gilmer-Feldt reliability coefficient
 for a test composed of several congeneric subscales (strata). The overall
 reliability is obtained using the stratified reliability formula (2.1) from
 Ogasawara (2009), where each stratum's reliability is estimated by the
-Gilmer–Feldt coefficient.
+Gilmer-Feldt coefficient.
 
 Nonparametric case-resampling bootstrap can be used to obtain confidence
 intervals for the overall stratified coefficient as well as for each
-subscale's Gilmer–Feldt coefficient.
+subscale's Gilmer-Feldt coefficient.
 }
 \details{
-\strong{Gilmer–Feldt coefficient (within a subscale)}:
+\strong{Gilmer-Feldt coefficient (within a subscale)}:
 For a set of \eqn{k} congeneric items, let \eqn{\mathbf{S}} be the sample
 covariance matrix. Define the total sum of all elements \eqn{T = \mathbf{1}'\mathbf{S}\mathbf{1}},
 and the vector of row sums off the diagonal \eqn{r_i = \sum_{j \neq i} s_{ij}}.
-Let \eqn{r_{(k)}} be the largest of these row sums. Then the Gilmer–Feldt
+Let \eqn{r_{(k)}} be the largest of these row sums. Then the Gilmer-Feldt
 reliability is:
 \deqn{\rho_{GF} = \frac{Q}{Q-W} \cdot \frac{\sum_{i=1}^k r_i}{T},}
 where \eqn{D_i = 1} if \eqn{r_i = r_{(k)}}, else
 \eqn{D_i = (r_i - r_{\text{key}})/(r_{(k)}-r_{\text{key}})} with
 \eqn{r_{\text{key}}} being the row sum of the item having the smallest
-off‑diagonal sum among those with non‑maximum \eqn{r_i}. Then
+off-diagonal sum among those with non-maximum \eqn{r_i}. Then
 \eqn{W = \sum D_i^2} and \eqn{Q = (\sum D_i)^2}.
 
-\strong{Stratified Gilmer–Feldt coefficient}:
+\strong{Stratified Gilmer-Feldt coefficient}:
 Assume the test is divided into \eqn{B} subscales (strata). Let
 \eqn{\sigma_I^2} be the variance of the sum of items in stratum \eqn{I},
-\eqn{\rho_{GF(I)}} the Gilmer–Feldt reliability of stratum \eqn{I},
+\eqn{\rho_{GF(I)}} the Gilmer-Feldt reliability of stratum \eqn{I},
 and \eqn{\sigma_{total}^2} the variance of the total test score
 (sum of all items). Then the stratified reliability is:
 \deqn{\rho_{GF\_strat} = 1 - \frac{\sum_{I=1}^B \sigma_I^2 (1 - \rho_{GF(I)})}{\sigma_{total}^2}.}
 This formula follows the logic of stratified alpha (Cronbach et al., 1965;
 Rajaratnam et al., 1965; Feldt & Brennan, 1989) but substitutes the
-Gilmer–Feldt coefficient for alpha within each stratum.
+Gilmer-Feldt coefficient for alpha within each stratum.
 
 \strong{Bootstrap procedure (when \code{ci = TRUE})}:
-A nonparametric case‑resampling bootstrap is performed with \eqn{B}
+A nonparametric case-resampling bootstrap is performed with \eqn{B}
 replications. In each replication, a simple random sample with replacement
 of the same size as the original data is drawn from the rows of \code{x}.
-For that resampled dataset, the Gilmer–Feldt coefficient is computed for
+For that resampled dataset, the Gilmer-Feldt coefficient is computed for
 every subscale, and the stratified coefficient is calculated using the
 formula above. This yields a bootstrap distribution for the overall
-stratified reliability and for each subscale’s reliability.
+stratified reliability and for each subscale's reliability.
 Confidence intervals are obtained using the \code{boot.ci} function with
 the chosen \code{type} (\code{"perc"}, \code{"basic"} or \code{"bca"}).
 
@@ -120,19 +120,19 @@ print(result_ci)
 
 }
 \references{
-Cronbach, L. J., Schönemann, P., & McKie, D. (1965). Alpha coefficients for
-stratified-parallel tests. \emph{Educational and Psychological Measurement}, 25(2), 291–312.
+Cronbach, L. J., Schonemann, P., & McKie, D. (1965). Alpha coefficients for
+stratified-parallel tests. \emph{Educational and Psychological Measurement}, 25(2), 291-312.
 
 Feldt, L. S., & Brennan, R. L. (1989). Reliability. In R. L. Linn (Ed.),
-\emph{Educational measurement} (3rd ed., pp. 105–146). New York: Macmillan.
+\emph{Educational measurement} (3rd ed., pp. 105-146). New York: Macmillan.
 
 Gilmer, J. S., & Feldt, L. S. (1983). Reliability estimation for a test with
-parts of unknown lengths. \emph{Psychometrika}, 48(1), 99–111.
+parts of unknown lengths. \emph{Psychometrika}, 48(1), 99-111.
 
 Ogasawara, H. (2009). Stratified coefficients of reliability and their sampling
-behavior under nonnormality. \emph{Behaviormetrika}, 36(1), 49–73.
+behavior under nonnormality. \emph{Behaviormetrika}, 36(1), 49-73.
 \doi{10.2333/bhmk.36.49}
 
 Rajaratnam, N., Cronbach, L. J., & Gleser, G. C. (1965). Generalizability of
-stratified-parallel tests. \emph{Psychometrika}, 30(1), 39–56.
+stratified-parallel tests. \emph{Psychometrika}, 30(1), 39-56.
 }

@@ -36,16 +36,16 @@
 #'
 #' @references
 #' Feldt, L. S., & Brennan, R. L. (1989). Reliability. In R. L. Linn (Ed.),
-#' \emph{Educational measurement} (3rd ed., pp. 105–146). Macmillan.
+#' \emph{Educational measurement} (3rd ed., pp. 105-146). Macmillan.
 #'
 #' Cho, E. (2016). Making reliability reliable: A systematic approach
-#' to reliability coefficients. \emph{Organizational Research Methods, 19}(4), 651–682.
+#' to reliability coefficients. \emph{Organizational Research Methods, 19}(4), 651-682.
 #'
 #' Cho, E. (2021). Neither Cronbach's Alpha nor McDonald's Omega:
-#' A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877–886.
+#' A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877-886.
 #'
 #' Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis
-#' of existing simulations. \emph{Psychological Methods, 29}(2), 331–349.
+#' of existing simulations. \emph{Psychological Methods, 29}(2), 331-349.
 #'
 #' @examples
 #' \donttest{

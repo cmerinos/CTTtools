@@ -6,7 +6,7 @@
 * Bootstrap Confidence Intervals for Eigenvalues for a quick dimensionality check for a set of questionnaire items.
 * Horst's Adjustment of Cronbach's Alpha / KR-20 for Dispersion of Item Difficulties, but like diagnostic tool.
 * Hancock & An's Closed-Form Omega, more Bootstrap Confidence Intervals
-* Add Feldt-Raju rho
+* Add Raju's Beta coefficient
 
 # CTTtools 0.3.0
 

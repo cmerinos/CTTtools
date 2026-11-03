@@ -7,7 +7,7 @@
 #' \deqn{\mathrm{width}(r_{xx}) = 2 z_{\alpha/2} \, SD_X \sqrt{r_{xx}(1-r_{xx})}.}
 #'
 #' In addition, when \code{plot = TRUE} and \code{plot.type = "bars"}, the function
-#' draws vertical CI bars (lower–upper bounds) for a fixed observed score \code{X}
+#' draws vertical CI bars (lower-upper bounds) for a fixed observed score \code{X}
 #' across a reliability continuum \code{[r.min, r.max]}. This graph is useful to
 #' express reliability directly in the scale's score units, highlighting how
 #' uncertainty around the true score decreases as reliability increases.
@@ -22,7 +22,7 @@
 #'   \itemize{
 #'     \item \code{"width"}: a smooth curve of CI width versus reliability over
 #'       \code{[r.min, r.max]}, with supplied \code{rxx} values shown as points.
-#'     \item \code{"bars"}: vertical CI bars (lower–upper bounds) across
+#'     \item \code{"bars"}: vertical CI bars (lower-upper bounds) across
 #'       \code{[r.min, r.max]} for a fixed observed score \code{X}.
 #'   }
 #' @param r.min Numeric scalar in \eqn{(0, 1)}. Minimum reliability to plot
@@ -104,7 +104,7 @@ reliabwidth <- function(rxx,
                      show.width = TRUE,
                      width.digits = 2,
                      add.midpoint = TRUE) {
-  
+
   # ---- validations ----
   if (!is.numeric(rxx) || anyNA(rxx)) stop("'rxx' must be numeric and non-missing.")
   if (any(rxx < 0 | rxx > 1)) stop("'rxx' must be between 0 and 1.")
@@ -115,19 +115,19 @@ reliabwidth <- function(rxx,
       conf.level <= 0 || conf.level >= 1) {
     stop("'conf.level' must be a single number in (0, 1).")
   }
-  
+
   z <- stats::qnorm(1 - (1 - conf.level) / 2)
-  
+
   # core output for supplied rxx
   width <- 2 * z * sd_x * sqrt(rxx - rxx^2)
   out <- data.frame(rxx = rxx, width = width)
   rownames(out) <- NULL
-  
+
   # ---- optional plot ----
   if (isTRUE(plot)) {
-    
+
     plot.type <- match.arg(plot.type)
-    
+
     if (!is.numeric(r.min) || !is.numeric(r.max) || length(r.min) != 1 || length(r.max) != 1 ||
         is.na(r.min) || is.na(r.max) || r.min <= 0 || r.max >= 1 || r.min >= r.max) {
       stop("'r.min' and 'r.max' must satisfy: 0 < r.min < r.max < 1.")
@@ -135,13 +135,13 @@ reliabwidth <- function(rxx,
     if (!is.numeric(grid) || length(grid) != 1 || is.na(grid) || grid < 2) {
       stop("'grid' must be a single number >= 2.")
     }
-    
+
     rseq <- seq(r.min, r.max, length.out = grid)
-    
+
     if (plot.type == "width") {
-      
+
       wseq <- 2 * z * sd_x * sqrt(rseq - rseq^2)
-      
+
       graphics::plot(rseq, wseq,
                      type = "l",
                      xlab = "Reliability (rxx)",
@@ -149,12 +149,12 @@ reliabwidth <- function(rxx,
                      main = sprintf("CI width vs reliability (conf.level = %.2f)", conf.level)
       )
       graphics::points(rxx, width, pch = 16)
-      
+
       # return primary output
       return(out)
-      
+
     } else { # plot.type == "bars"
-      
+
       # need X and mu_x to locate bounds on score metric
       if (is.null(X) || !is.numeric(X) || length(X) != 1 || is.na(X)) {
         stop("For plot.type = 'bars', provide a single numeric 'X'.")
@@ -162,19 +162,19 @@ reliabwidth <- function(rxx,
       if (is.null(mu_x) || !is.numeric(mu_x) || length(mu_x) != 1 || is.na(mu_x)) {
         stop("For plot.type = 'bars', provide a single numeric 'mu_x'.")
       }
-      
+
       center <- sd_x * (rseq * (X - mu_x) / sd_x) + mu_x
       margin <- z * sd_x * sqrt(rseq - rseq^2)
-      
+
       lwr <- center - margin
       upr <- center + margin
       wseq <- upr - lwr
-      
+
       # y-range padding
       yr <- range(c(lwr, upr))
       pad <- 0.06 * diff(yr)
       ylim <- c(yr[1] - pad, yr[2] + pad)
-      
+
       graphics::plot(rseq, center,
                      type = "n",
                      xlab = "Reliability (rxx)",
@@ -182,27 +182,27 @@ reliabwidth <- function(rxx,
                      ylim = ylim,
                      main = sprintf("True-score CI vs reliability (X = %.2f, conf.level = %.2f)", X, conf.level)
       )
-      
+
       # CI bars
       graphics::segments(x0 = rseq, y0 = lwr, x1 = rseq, y1 = upr, lwd = 2)
-      
+
       # midpoint marker
       if (isTRUE(add.midpoint)) graphics::points(rseq, center, pch = 16)
-      
+
       # reference lines
       graphics::abline(h = X, lty = 3)
       graphics::abline(h = mu_x, lty = 2)
-      
+
       # annotate width for each bar
       if (isTRUE(show.width)) {
         labs <- format(round(wseq, width.digits), nsmall = width.digits)
         graphics::text(rseq, upr, labels = labs, pos = 3, cex = 0.8)
       }
-      
+
       # return the grid table invisibly (useful for users)
       invisible(data.frame(rxx = rseq, center = center, lwr = lwr, upr = upr, width = wseq))
     }
   }
-  
+
   return(out)
 }

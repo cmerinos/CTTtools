@@ -216,7 +216,7 @@ GalphaScaled <- function(data,
   E_g_x <- sum(g_dist$g.prob * g_dist$raw.score)
   sigma2_g_x <- sum(g_dist$g.prob * (g_dist$raw.score - E_g_x)^2)
 
-  # ---- Step 7: compute Galpha_S (versión con warning) ----
+  # ---- Step 7: compute Galpha_S (version with warning) ----
   n <- n_items
   error_var <- (n / (n - 1)) * (sigma2_g_s - (1/n) * sigma2_obs_s)
 

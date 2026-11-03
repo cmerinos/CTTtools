@@ -44,7 +44,7 @@ CI width at a given \code{rxx}).}
 \itemize{
 \item \code{"width"}: a smooth curve of CI width versus reliability over
 \code{[r.min, r.max]}, with supplied \code{rxx} values shown as points.
-\item \code{"bars"}: vertical CI bars (lower–upper bounds) across
+\item \code{"bars"}: vertical CI bars (lower-upper bounds) across
 \code{[r.min, r.max]} for a fixed observed score \code{X}.
 }}
 
@@ -82,7 +82,7 @@ The CI width is computed analytically as:
 \deqn{\mathrm{width}(r_{xx}) = 2 z_{\alpha/2} \, SD_X \sqrt{r_{xx}(1-r_{xx})}.}
 
 In addition, when \code{plot = TRUE} and \code{plot.type = "bars"}, the function
-draws vertical CI bars (lower–upper bounds) for a fixed observed score \code{X}
+draws vertical CI bars (lower-upper bounds) for a fixed observed score \code{X}
 across a reliability continuum \code{[r.min, r.max]}. This graph is useful to
 express reliability directly in the scale's score units, highlighting how
 uncertainty around the true score decreases as reliability increases.
