@@ -2,198 +2,85 @@
 % Please edit documentation in R/AngoffFeldtRho.R
 \name{AngoffFeldtRho}
 \alias{AngoffFeldtRho}
-\title{Angoff-Feldt Reliability for Two Parts}
+\title{Angoff-Feldt Reliability for Two Parts with Bootstrap Confidence Interval}
 \usage{
 AngoffFeldtRho(
   data,
-  nd = 3,
-  ci = FALSE,
-  ci.method = "bca",
-  B = 1000,
+  group = NULL,
+  ci = TRUE,
   conf.level = 0.95,
-  group = NULL
+  B = 1000,
+  type = c("perc", "bca"),
+  nd = 3
 )
 }
 \arguments{
-\item{data}{A data frame with exactly two numeric columns, representing the
-two parts (items, test halves, or parcels) whose Angoff-Feldt reliability
-is to be estimated. Each row corresponds to an observation (person).}
+\item{data}{A data frame or matrix with exactly two numeric columns,
+representing the two parts (items, test halves, or parcels) whose
+Angoff-Feldt reliability is to be estimated. Each row corresponds to an
+observation (person).}
 
-\item{nd}{Integer. Number of decimal places used to round reported
-estimates, bias, standard errors, and confidence limits.
-Defaults to \code{3}.}
+\item{group}{Optional vector (factor, character, or numeric) of length
+\code{nrow(data)} indicating group membership. If supplied, the
+coefficient is computed for the total sample and for each group.}
 
-\item{ci}{Logical. If \code{TRUE}, nonparametric bootstrap confidence
-intervals for the Angoff-Feldt coefficient are computed. Defaults to
-\code{FALSE}.}
+\item{ci}{Logical. If \code{TRUE} (default), a bootstrap confidence
+interval and standard error are computed. If \code{FALSE}, only point
+estimates are returned.}
 
-\item{ci.method}{Character string specifying the bootstrap interval type.
-One of \code{"perc"}, \code{"bca"}, or \code{"norm"} (partial matching
-is allowed). Defaults to \code{"bca"}.}
+\item{conf.level}{Confidence level for the interval. Defaults to 0.95.}
 
-\item{B}{Integer. Number of bootstrap replications used when
-\code{ci = TRUE}. Defaults to \code{1000}.}
+\item{B}{Number of bootstrap replications. Defaults to 1000.}
 
-\item{conf.level}{Numeric value between 0 and 1 indicating the confidence
-level for the intervals (when \code{ci = TRUE}). Defaults to \code{0.95}.}
+\item{type}{Type of bootstrap interval: \code{"perc"} (percentile) or
+\code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.}
 
-\item{group}{Optional vector (factor, character, or numeric) of length equal
-to \code{nrow(data)} indicating group membership. If supplied, the
-function returns group-specific coefficients and pairwise comparisons via
-MOVER intervals. If \code{NULL} (default), only the total-sample
-coefficient is reported.}
+\item{nd}{Number of decimal places used to round the output. Defaults to 3.}
 }
 \value{
-An invisible list with the following elements:
-\describe{
-\item{\code{Total}}{
-A data frame with one row summarizing the Angoff-Feldt reliability for
-the full sample. Columns:
-\itemize{
-\item \code{N}: Number of complete cases used.
-\item \code{coef}: Point estimate of \eqn{\rho_{\mathrm{AF}}}.
-\item \code{bias}: Bootstrap bias (mean of bootstrap estimates minus
-point estimate). \code{NA} if \code{ci = FALSE}.
-\item \code{se}: Bootstrap standard error. \code{NA} if \code{ci = FALSE}.
-\item \code{lwr.ci}, \code{upr.ci}: Lower and upper confidence limits
-at the requested \code{conf.level}. \code{NA} if
-\code{ci = FALSE}.
-}
-}
-\item{\code{by.group}}{
-A data frame with one row per group (or \code{NULL} if \code{group} is
-not supplied). Columns:
-\itemize{
-\item \code{group}: Group label.
-\item \code{N}: Number of complete cases in the group.
-\item \code{coef}, \code{bias}, \code{se}, \code{lwr.ci},
-\code{upr.ci}: As described under \code{Total}, but computed
-separately for each group.
-}
-}
-\item{\code{Comparisons}}{
-A data frame with one row per pair of groups, summarizing MOVER-type
-comparisons of Angoff-Feldt reliability (or \code{NULL} if fewer than
-two groups or \code{ci = FALSE}). Columns:
-\itemize{
-\item \code{group1}, \code{group2}: The two groups being compared.
-\item \code{diff}: Difference in reliability (\code{group1 - group2}).
-\item \code{lwr.ci}, \code{upr.ci}: MOVER confidence interval for the
-difference.
-\item \code{z}: Wald-type z statistic for \code{diff}.
-\item \code{p.value}: Two-sided p-value associated with \code{z}.
-}
-}
-\item{\code{cov.mat}}{
-The 2x2 sample covariance matrix of the two parts, computed using
-complete cases.
-}
-\item{\code{call}}{
-The matched function call.
-}
-}
+A data frame with columns \code{level}, \code{n}, \code{coef} and,
+when \code{ci = TRUE}, \code{se}, \code{lwr.ci}, \code{upr.ci}. The
+\code{level} column contains \code{"Total"} followed by the group labels
+when \code{group} is supplied.
 }
 \description{
-Angoff-Feldt Reliability for Two Parts
+Computes the Angoff-Feldt reliability coefficient for a composite formed
+by two congeneric parts and, if requested, a nonparametric bootstrap
+confidence interval and standard error.
 }
 \details{
-Let \eqn{X_1} and \eqn{X_2} denote two congeneric parts (e.g., two test halves,
-two parcels, or two items) with sample variances \eqn{S_1^2} and \eqn{S_2^2},
-and sample covariance \eqn{S_{12}}. The observed total score is
-\eqn{X = X_1 + X_2}, with variance
-\deqn{
-  S_X^2 = S_1^2 + S_2^2 + 2 S_{12}.
-}
+Let \eqn{X_1} and \eqn{X_2} denote two congeneric parts with sample
+variances \eqn{S_1^2} and \eqn{S_2^2}, and sample covariance \eqn{S_{12}}.
+The observed total score is \eqn{X = X_1 + X_2}, with variance
+\eqn{S_X^2 = S_1^2 + S_2^2 + 2 S_{12}}.
 
 Under a congeneric measurement model, Angoff (1953) and Feldt (1975)
-showed that the reliability of the composite score \eqn{X} can be estimated
+showed that the reliability of the composite score can be estimated
 without assuming equal variances of the two parts. Feldt and Charter (2003)
-expressed the resulting coefficient as
-\deqn{
-  \rho_{\mathrm{AF}} =
-  \frac{4 S_{12}}{
-    S_X^2 - \dfrac{(S_1^2 - S_2^2)^2}{S_X^2}
-  }.
+expressed the coefficient as
+\deqn{\rho_{\mathrm{AF}} = \frac{4 S_{12}}{S_X^2 - \frac{(S_1^2 - S_2^2)^2}{S_X^2}}.}
+
+This coefficient reduces to the Spearman-Brown split-half reliability when
+\eqn{S_1^2 = S_2^2}, but remains valid when the two parts have unequal
+variances or effective lengths.
+
+When \code{ci = TRUE}, the sampling distribution of \eqn{\rho_{\mathrm{AF}}}
+is approximated via nonparametric bootstrap resampling of persons.
+Rows with any missing values are removed before estimation; a warning
+reports the number of rows removed.
 }
-
-This coefficient reduces to the classical Spearman-Brown split-half
-reliability when \eqn{S_1^2 = S_2^2}, but remains valid when the two parts
-have unequal variances or unequal effective lengths. As such,
-\eqn{\rho_{\mathrm{AF}}} provides an appropriate reliability estimate for
-tests, parcels, or item pairs that satisfy congeneric but not tau-equivalent
-assumptions.
-
-In the present implementation, \eqn{S_1^2}, \eqn{S_2^2}, and \eqn{S_{12}} are
-estimated using sample variances and covariance computed from complete cases.
-The formula is applied directly to the observed covariance matrix of the two
-parts.
-
-When confidence intervals are requested (\code{ci = TRUE}), the sampling
-distribution of \eqn{\rho_{\mathrm{AF}}} is approximated via nonparametric
-bootstrap resampling of persons. Bias, standard error, and confidence
-limits are then obtained from the bootstrap distribution using the selected
-interval method.
-
-Missing values are handled by complete-case analysis (rows with any missing
-values in \code{data} or \code{group} are removed before estimation).
-
-If \code{ci = TRUE}, the function uses nonparametric bootstrap (via
-\pkg{boot}) to estimate the sampling distribution of the coefficient and
-to construct confidence intervals using one of three methods:
-\itemize{
-\item \code{"perc"}: percentile bootstrap interval.
-\item \code{"bca"}: bias-corrected and accelerated (BCa) interval.
-\item \code{"norm"}: normal-approximation interval based on the bootstrap
-mean and standard error.
-}
-
-When a grouping variable is supplied in \code{group}, the function:
-\enumerate{
-\item Computes Angoff-Feldt reliability within each group (using the same
-bootstrap settings if \code{ci = TRUE}).
-\item Compares all pairs of groups using a simple MOVER-type (Method Of
-Variance Estimates Recovery) interval for the difference in
-reliability, which combines the separate confidence intervals for
-each group-level coefficient into an interval for the difference.
-}
-}
-\section{Console output}{
-
-When called, the function prints a brief summary to the console:
-\itemize{
-\item A table labeled \code{"AngoffFeldtRho (Total)"} with the overall estimate.
-\item If \code{group} is supplied, a table labeled \code{"By group:"}
-with group-specific results.
-\item If \code{ci = TRUE} and at least two groups are present,
-a table labeled \code{"Comparisons (MOVER):"} with the pairwise
-differences in Angoff-Feldt reliability.
-}
-}
-
 \examples{
-\dontrun{
+\donttest{
 set.seed(123)
-
-# Simulate two congeneric parts for N = 500
 N  <- 500
-t  <- rnorm(N, mean = 0, sd = 1)     # latent true score
+t  <- rnorm(N, mean = 0, sd = 1)
 e1 <- rnorm(N, mean = 0, sd = 0.7)
 e2 <- rnorm(N, mean = 0, sd = 0.5)
+dat <- data.frame(part1 = t + e1, part2 = 0.8 * t + e2)
 
-part1 <- t + e1
-part2 <- 0.8 * t + e2
-
-dat <- data.frame(part1 = part1, part2 = part2)
-
-# Overall Angoff-Feldt reliability (no CIs)
-AngoffFeldtRho(dat)
-
-# With bootstrap confidence intervals
-AngoffFeldtRho(dat, ci = TRUE, ci.method = "bca", B = 1000, conf.level = 0.95)
-
-# Grouped example
+AngoffFeldtRho(dat, B = 200)
 group <- sample(c("A", "B"), size = N, replace = TRUE)
-AngoffFeldtRho(dat, ci = TRUE, group = group)
+AngoffFeldtRho(dat, group = group, B = 200)
 }
 
 }
@@ -206,5 +93,5 @@ two parts of unequal length. \emph{Psychometrika, 40}(4), 557-561.
 
 Feldt, L. S., & Charter, R. A. (2003). Estimating the reliability of a test
 split into two parts of equal or unequal length. \emph{Psychological
-Methods, 8}(1), 102-109. \doi{10.1037/1082-989X.8.1.102}
+Methods, 8}(1), 102-109.
 }
