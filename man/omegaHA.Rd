@@ -2,94 +2,74 @@
 % Please edit documentation in R/omegaHA.R
 \name{omegaHA}
 \alias{omegaHA}
-\title{Bootstrap Confidence Intervals for Hancock & An's Closed-Form Omega}
+\title{Hancock & An's Closed-Form Omega with Bootstrap Confidence Interval}
 \usage{
-omegaHA(x, group = NULL, B = 2000, conf.level = 0.95,
-        type = c("perc", "basic", "bca"), nd = 3,
-        standardized = FALSE,
-        use = "pairwise.complete.obs",
-        drop.problematic = FALSE)
+omegaHA(
+  data,
+  group = NULL,
+  ci = TRUE,
+  conf.level = 0.95,
+  B = 1000,
+  type = c("perc", "bca"),
+  nd = 3,
+  standardized = FALSE,
+  drop.problematic = FALSE
+)
 }
 \arguments{
-\item{x}{A data frame or matrix of item responses (persons x items).}
+\item{data}{A data frame or matrix of item responses (rows = persons,
+columns = items). At least three columns are required.}
 
-\item{group}{Optional grouping vector (factor, character, or numeric).
-If provided, separate results for each group are computed in addition
-to the total sample.}
+\item{group}{Optional vector (factor, character, or numeric) of length
+\code{nrow(data)} indicating group membership.}
 
-\item{B}{Number of bootstrap resamples. Defaults to 2000.}
+\item{ci}{Logical. If \code{TRUE} (default), a bootstrap confidence
+interval and standard error are computed.}
 
 \item{conf.level}{Confidence level for the interval. Defaults to 0.95.}
 
-\item{type}{Type of bootstrap confidence interval: \code{"perc"},
-\code{"basic"}, or \code{"bca"}.}
+\item{B}{Number of bootstrap replications. Defaults to 1000.}
 
-\item{nd}{Number of decimal places to round the results.}
+\item{type}{Type of bootstrap interval: \code{"perc"} (percentile) or
+\code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.}
+
+\item{nd}{Number of decimal places used to round the output. Defaults to 3.}
 
 \item{standardized}{Logical; if \code{TRUE}, omega is computed on the
 correlation matrix (standardized solution). Defaults to \code{FALSE}.}
 
-\item{use}{Method for handling missing values when computing the
-covariance/correlation matrix, passed to \code{\link[stats]{cov}}.
-Defaults to \code{"pairwise.complete.obs"}.}
-
 \item{drop.problematic}{Logical; if \code{TRUE}, items whose squared
-loadings cannot be estimated (negative numerator or nonpositive
-denominator in Eq. 8) are iteratively removed and omega is recomputed
-on the reduced item set. Defaults to \code{FALSE}, in which case
-omega is returned as \code{NA} together with the list of problematic
-items.}
+loadings cannot be estimated are iteratively removed and omega is
+recomputed. Defaults to \code{FALSE}, returning \code{NA} for omega.}
 }
 \value{
-If \code{group} is \code{NULL}, a one-row data frame with columns
-\code{N}, \code{coef}, \code{lwr.ci}, \code{upr.ci}, \code{s2Y},
-\code{lambda} (list-column), and \code{items.dropped} (list-column).
-
-If \code{group} is supplied, a list with elements \code{Total} and
-\code{by.group}, each following the same structure as above.
+A data frame with standard columns \code{level}, \code{n},
+\code{coef}, \code{se}, \code{lwr.ci}, \code{upr.ci}, plus the
+auxiliary columns \code{s2Y}, \code{lambda} (list-column), and
+\code{items.dropped} (list-column).
 }
 \description{
 Computes a closed-form estimate of McDonald's omega reliability under
-unidimensionality using the approach of Hancock and An (2020). This
-estimator reconstructs each item's factor loading from ratios of sample
-covariances (Eq. 8 in the paper), yielding an omega estimate that
-closely tracks the CFA-based omega without requiring a factor analysis.
-
-Bootstrap confidence intervals are provided, mirroring the design of
-\code{\link{CronbachAlpha}}.
+unidimensionality using the approach of Hancock and An (2020), and, if
+requested, a bootstrap confidence interval and standard error.
 }
 \details{
 Hancock and An (2020) showed that under unidimensionality each item's
-squared loading can be recovered from ratios of sample covariances:
-\deqn{\hat{\lambda}_i^2 = \sum_{j<k} s_{ij} s_{ik} \Big/ \sum_{j<k} s_{jk},}
-where \eqn{j,k \neq i}. The resulting omega is
-\deqn{\hat{\omega} = \left(\sum_i \hat{\lambda}_i\right)^2 / \hat{\sigma}_Y^2,}
-with \eqn{\hat{\sigma}_Y^2} equal to the sum of all elements of the
-covariance matrix of the items.
+squared loading can be recovered from ratios of sample covariances.
+The resulting omega is computed from the reconstructed loadings.
 
-The output includes the vector of estimated loadings (\code{lambda}),
-the total scale variance (\code{s2Y}), and the names of any items that
-were dropped when \code{drop.problematic = TRUE}.
-}
-\examples{
-\donttest{
-set.seed(123)
-dat <- matrix(rnorm(100 * 5), ncol = 5)
-omegaHA(dat, B = 500)
+\strong{Special note on output:} Unlike other reliability functions in this
+package, \code{omegaHA} returns two auxiliary columns alongside the
+standard output: \code{s2Y} (the total scale variance) and \code{lambda}
+(a list-column containing the estimated factor loadings for each item).
+These are included because they are essential for interpreting the
+substantive meaning of the omega coefficient.
 
-group <- rep(1:2, each = 50)
-omegaHA(dat, group = group, B = 500)
-}
-
+Rows with any missing values are removed before estimation; a warning
+reports the number of rows removed.
 }
 \references{
 Hancock, G. R., & An, J. (2020). A closed-form alternative for
 estimating omega reliability under unidimensionality.
 \emph{Measurement: Interdisciplinary Research and Perspectives, 18}(1), 1-14.
-\doi{10.1080/15366367.2019.1656049}
-
-The core closed-form estimator implemented here follows the
-\code{hancockan} function in the \pkg{reliacoef} package; this
-implementation extends it with bootstrap confidence intervals,
-missing-data handling, and automatic detection of problematic items.
 }
