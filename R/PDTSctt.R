@@ -1,32 +1,22 @@
 #' Compute PDTSctt with Descriptive Statistics and Pairwise Difference Matrix
 #'
+#' @description
 #' Calculates the Probability of Distinct Test Scores (PDTS) under Classical
 #' Test Theory (CTT), along with confidence intervals, sample descriptives,
 #' an optional kernel density plot of pairwise differences, and the full
 #' matrix of pairwise signed differences.
 #'
-#' @param x Numeric vector of test scores.
+#' @param data Numeric vector of test scores.
 #' @param reliability Internal consistency (e.g., Cronbach's alpha) as a
 #'   proportion between 0 and 1.
 #' @param alpha Significance level for the two-sided test (default 0.05).
-#' @param conf_level Confidence level for the PDTS interval (default 0.95).
+#' @param conf.level Confidence level for the PDTS interval (default 0.95).
 #' @param use_t_dist Logical; if TRUE uses the t-distribution with n-1 df;
-#'   if FALSE (default) uses the normal quantile (1.96 for alpha = 0.05),
-#'   matching the original SPSS macro and Muller (2006). The t-distribution
-#'   option is an extension for very small samples (n < 30) and is not part
-#'   of the original formulation.
-#' @param na.rm Logical; remove missing values? (default TRUE)
-#' @param method_ci Method for the confidence interval:
-#'   \itemize{
-#'     \item \code{"empirical"} (default): uses standard errors from Muller's
-#'       (2006) simulations (SE = 0.005 for n >= 50; 0.010 for 25 <= n < 50;
-#'       0.020 for n < 25). Recommended, as it accounts for the
-#'       non-independence of pairwise comparisons.
-#'     \item \code{"wilson"}: Wilson score interval (assumes independent pairs).
-#'     \item \code{"wald"}: Wald interval (assumes independent pairs).
-#'   }
-#' @param descriptives Logical; if TRUE (default), includes a \code{$Descriptives}
-#'   data frame with n, mean, SD, CV, skewness, kurtosis, and Malgady's SSI.
+#'   if FALSE (default) uses the normal quantile, matching Muller (2006).
+#' @param method_ci Method for the confidence interval: \code{"empirical"}
+#'   (default), \code{"wilson"}, or \code{"wald"}.
+#' @param descriptives Logical; if TRUE (default), includes descriptive statistics
+#'   in the \code{auxiliary} list.
 #' @param plot.pairdif Logical; if TRUE, plots a kernel density of the absolute
 #'   pairwise differences with a vertical line at the critical difference.
 #' @param plot_file Optional file path (with \code{.pdf} or \code{.png} extension)
@@ -34,62 +24,17 @@
 #' @param plot_width,plot_height Plot dimensions in inches for saving
 #'   (default 7 x 5).
 #' @param bw_adjust Numeric multiplier for the bandwidth of the density curve.
-#'   Values > 1 produce a smoother curve (default 1).
 #' @param return_diffs Logical; if TRUE, includes the full \code{n x n} matrix
-#'   of signed pairwise differences in z-units (\code{z_i - z_j}) in the output.
+#'   of signed pairwise differences in z-units in the output.
 #'
-#' @return A list with the following elements (all are data frames except
-#'   \code{PairwiseDiff}):
-#' \describe{
-#'   \item{PDTS}{One-row data frame: \code{estimate}, \code{lwr.ci}, \code{upr.ci},
-#'     \code{crit.Zdiff}, \code{crit.rawDiff}.}
-#'   \item{Ancillary}{One-row data frame: \code{Total.pairs},
-#'     \code{Significant.pairs}, \code{n}.}
-#'   \item{Descriptives}{One-row data frame: \code{n}, \code{mean}, \code{sd},
-#'     \code{cv}, \code{skew}, \code{kurtosis}, \code{ssi} (only if
-#'     \code{descriptives = TRUE}).}
-#'   \item{PairwiseDiff}{\code{n x n} matrix of signed differences in z-units
-#'     (only if \code{return_diffs = TRUE}).}
-#'     }
-#'
-#' @section Interpreting PDTS (Muller, 2006):
-#' Suggested interpretation categories:
-#'
-#' * 90% or higher: Excellent.
-#' * 75% to less than 90%: Very good.
-#' * 60% to less than 75%: Good.
-#' * 45% to less than 60%: Moderate.
-#' * 30% to less than 45%: Poor.
-#' * Less
-#'
-#' @section Confidence intervals:
-#' The \code{"empirical"} method uses standard errors derived from Muller's
-#' (2006) simulation study. These account for the non-independence of pairwise
-#' comparisons and are the recommended choice. The \code{"wilson"} and
-#' \code{"wald"} methods assume independent pairs and typically produce
-#' intervals that are too narrow; they are provided for reference.
-#'
-#' @examples
-#' \donttest{
-#' set.seed(123)
-#' scores <- rnorm(100, mean = 50, sd = 10)
-#'
-#' # Basic usage
-#' res <- PDTSctt(scores, reliability = 0.85)
-#' res$PDTS
-#' res$Ancillary
-#' res$Descriptives
-#'
-#' # With density plot and full pairwise matrix
-#' res2 <- PDTSctt(scores, reliability = 0.85,
-#'                 plot.pairdif = TRUE,
-#'                 return_diffs = TRUE)
-#' dim(res2$PairwiseDiff)
-#'
-#' # Save plot to PDF
-#' res3 <- PDTSctt(scores, reliability = 0.85,
-#'                 plot.pairdif = TRUE,
-#'                 plot_file = tempfile(fileext = ".pdf"))
+#' @return A list with two elements:
+#' \itemize{
+#'   \item \code{estimates}: A data frame with columns \code{level},
+#'         \code{n}, \code{coef} (PDTS), \code{lwr.ci}, \code{upr.ci},
+#'         \code{crit.Zdiff}, and \code{crit.rawDiff}.
+#'   \item \code{auxiliary}: A list containing \code{Ancillary},
+#'         \code{Descriptives} (if requested), \code{PairwiseDiff} (if requested),
+#'         and the plot output (if requested).
 #' }
 #'
 #' @references
@@ -101,12 +46,11 @@
 #' shape. \emph{Educational and Psychological Measurement}, 41(4), 1013-1016.
 #'
 #' @export
-PDTSctt <- function(x,
+PDTSctt <- function(data,
                     reliability,
                     alpha = 0.05,
-                    conf_level = 0.95,
+                    conf.level = 0.95,
                     use_t_dist = FALSE,
-                    na.rm = TRUE,
                     method_ci = "empirical",
                     descriptives = TRUE,
                     plot.pairdif = FALSE,
@@ -141,13 +85,14 @@ PDTSctt <- function(x,
     sk / (2 * s^2)
   }
 
-  # ---- Data cleaning ----
-  if (na.rm) x <- x[!is.na(x)]
-  if (anyNA(x)) {
-    stop("Missing values present. Set na.rm = TRUE to remove them.",
-         call. = FALSE)
+  # ---- Data cleaning (standard NA handling) ----
+  cc <- stats::complete.cases(data)
+  if (any(!cc)) {
+    warning(sum(!cc), " rows with missing values were removed.")
+    data <- data[cc]
   }
-  n <- length(x)
+
+  n <- length(data)
   if (n < 2) {
     stop("At least 2 observations are required.", call. = FALSE)
   }
@@ -160,8 +105,8 @@ PDTSctt <- function(x,
   }
 
   # ---- Standardization ----
-  z_scores <- as.numeric(scale(x))
-  sd_x <- stats::sd(x)
+  z_scores <- as.numeric(scale(data))
+  sd_x <- stats::sd(data)
 
   # ---- Critical difference (LSD) ----
   z_crit <- if (use_t_dist) {
@@ -184,7 +129,7 @@ PDTSctt <- function(x,
   pdts <- p * 100
 
   # ---- Confidence interval ----
-  z_conf <- stats::qnorm(1 - (1 - conf_level) / 2)
+  z_conf <- stats::qnorm(1 - (1 - conf.level) / 2)
 
   if (method_ci == "wilson") {
     denom <- 1 + z_conf^2 / total_pairs
@@ -206,17 +151,19 @@ PDTSctt <- function(x,
          call. = FALSE)
   }
 
-  # ---- Assemble $PDTS ----
-  PDTS_df <- data.frame(
-    estimate     = pdts,
+  # ---- Assemble standard estimates data frame ----
+  estimates <- data.frame(
+    level        = "Total",
+    n            = n,
+    coef         = pdts,
     lwr.ci       = ci_lower * 100,
     upr.ci       = ci_upper * 100,
     crit.Zdiff   = crit_Zdiff,
     crit.rawDiff = crit_rawDiff,
-    row.names    = NULL
+    stringsAsFactors = FALSE
   )
 
-  # ---- Assemble $Ancillary ----
+  # ---- Assemble auxiliary list ----
   Ancillary_df <- data.frame(
     Total.pairs       = total_pairs,
     Significant.pairs = significant_pairs,
@@ -224,19 +171,25 @@ PDTSctt <- function(x,
     row.names         = NULL
   )
 
-  # ---- Assemble $Descriptives ----
-  Descriptives_df <- NULL
+  aux_list <- list(
+    Ancillary = Ancillary_df
+  )
+
   if (descriptives) {
-    Descriptives_df <- data.frame(
+    aux_list$Descriptives <- data.frame(
       n        = n,
-      mean     = mean(x),
+      mean     = mean(data),
       sd       = sd_x,
-      cv       = (sd_x / mean(x)) * 100,
-      skew     = .skew(x),
-      kurtosis = .kurt(x),
-      ssi      = .ssi(x),
+      cv       = (sd_x / mean(data)) * 100,
+      skew     = .skew(data),
+      kurtosis = .kurt(data),
+      ssi      = .ssi(data),
       row.names = NULL
     )
+  }
+
+  if (return_diffs) {
+    aux_list$PairwiseDiff <- diff_matrix
   }
 
   # ---- Optional density plot ----
@@ -282,21 +235,13 @@ PDTSctt <- function(x,
       }
       grDevices::dev.off()
     }
+
+    aux_list$plot_generated <- TRUE
   }
 
-  # ---- Assemble output ----
-  out <- list(
-    PDTS       = PDTS_df,
-    Ancillary  = Ancillary_df
+  # ---- Final Output ----
+  list(
+    estimates = estimates,
+    auxiliary = aux_list
   )
-
-  if (!is.null(Descriptives_df)) {
-    out$Descriptives <- Descriptives_df
-  }
-
-  if (return_diffs) {
-    out$PairwiseDiff <- diff_matrix
-  }
-
-  return(out)
 }

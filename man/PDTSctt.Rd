@@ -5,12 +5,11 @@
 \title{Compute PDTSctt with Descriptive Statistics and Pairwise Difference Matrix}
 \usage{
 PDTSctt(
-  x,
+  data,
   reliability,
   alpha = 0.05,
-  conf_level = 0.95,
+  conf.level = 0.95,
   use_t_dist = FALSE,
-  na.rm = TRUE,
   method_ci = "empirical",
   descriptives = TRUE,
   plot.pairdif = FALSE,
@@ -22,35 +21,23 @@ PDTSctt(
 )
 }
 \arguments{
-\item{x}{Numeric vector of test scores.}
+\item{data}{Numeric vector of test scores.}
 
 \item{reliability}{Internal consistency (e.g., Cronbach's alpha) as a
 proportion between 0 and 1.}
 
 \item{alpha}{Significance level for the two-sided test (default 0.05).}
 
-\item{conf_level}{Confidence level for the PDTS interval (default 0.95).}
+\item{conf.level}{Confidence level for the PDTS interval (default 0.95).}
 
 \item{use_t_dist}{Logical; if TRUE uses the t-distribution with n-1 df;
-if FALSE (default) uses the normal quantile (1.96 for alpha = 0.05),
-matching the original SPSS macro and Muller (2006). The t-distribution
-option is an extension for very small samples (n < 30) and is not part
-of the original formulation.}
+if FALSE (default) uses the normal quantile, matching Muller (2006).}
 
-\item{na.rm}{Logical; remove missing values? (default TRUE)}
+\item{method_ci}{Method for the confidence interval: \code{"empirical"}
+(default), \code{"wilson"}, or \code{"wald"}.}
 
-\item{method_ci}{Method for the confidence interval:
-\itemize{
-\item \code{"empirical"} (default): uses standard errors from Muller's
-(2006) simulations (SE = 0.005 for n >= 50; 0.010 for 25 <= n < 50;
-0.020 for n < 25). Recommended, as it accounts for the
-non-independence of pairwise comparisons.
-\item \code{"wilson"}: Wilson score interval (assumes independent pairs).
-\item \code{"wald"}: Wald interval (assumes independent pairs).
-}}
-
-\item{descriptives}{Logical; if TRUE (default), includes a \code{$Descriptives}
-data frame with n, mean, SD, CV, skewness, kurtosis, and Malgady's SSI.}
+\item{descriptives}{Logical; if TRUE (default), includes descriptive statistics
+in the \code{auxiliary} list.}
 
 \item{plot.pairdif}{Logical; if TRUE, plots a kernel density of the absolute
 pairwise differences with a vertical line at the critical difference.}
@@ -61,25 +48,20 @@ to save the plot. The plot is also shown on screen.}
 \item{plot_width, plot_height}{Plot dimensions in inches for saving
 (default 7 x 5).}
 
-\item{bw_adjust}{Numeric multiplier for the bandwidth of the density curve.
-Values > 1 produce a smoother curve (default 1).}
+\item{bw_adjust}{Numeric multiplier for the bandwidth of the density curve.}
 
 \item{return_diffs}{Logical; if TRUE, includes the full \code{n x n} matrix
-of signed pairwise differences in z-units (\code{z_i - z_j}) in the output.}
+of signed pairwise differences in z-units in the output.}
 }
 \value{
-A list with the following elements (all are data frames except
-\code{PairwiseDiff}):
-\describe{
-\item{PDTS}{One-row data frame: \code{estimate}, \code{lwr.ci}, \code{upr.ci},
-\code{crit.Zdiff}, \code{crit.rawDiff}.}
-\item{Ancillary}{One-row data frame: \code{Total.pairs},
-\code{Significant.pairs}, \code{n}.}
-\item{Descriptives}{One-row data frame: \code{n}, \code{mean}, \code{sd},
-\code{cv}, \code{skew}, \code{kurtosis}, \code{ssi} (only if
-\code{descriptives = TRUE}).}
-\item{PairwiseDiff}{\code{n x n} matrix of signed differences in z-units
-(only if \code{return_diffs = TRUE}).}
+A list with two elements:
+\itemize{
+\item \code{estimates}: A data frame with columns \code{level},
+\code{n}, \code{coef} (PDTS), \code{lwr.ci}, \code{upr.ci},
+\code{crit.Zdiff}, and \code{crit.rawDiff}.
+\item \code{auxiliary}: A list containing \code{Ancillary},
+\code{Descriptives} (if requested), \code{PairwiseDiff} (if requested),
+and the plot output (if requested).
 }
 }
 \description{
@@ -87,52 +69,6 @@ Calculates the Probability of Distinct Test Scores (PDTS) under Classical
 Test Theory (CTT), along with confidence intervals, sample descriptives,
 an optional kernel density plot of pairwise differences, and the full
 matrix of pairwise signed differences.
-}
-\section{Interpreting PDTS (Muller, 2006)}{
-
-Suggested interpretation categories:
-\itemize{
-\item 90\% or higher: Excellent.
-\item 75\% to less than 90\%: Very good.
-\item 60\% to less than 75\%: Good.
-\item 45\% to less than 60\%: Moderate.
-\item 30\% to less than 45\%: Poor.
-\item Less
-}
-}
-
-\section{Confidence intervals}{
-
-The \code{"empirical"} method uses standard errors derived from Muller's
-(2006) simulation study. These account for the non-independence of pairwise
-comparisons and are the recommended choice. The \code{"wilson"} and
-\code{"wald"} methods assume independent pairs and typically produce
-intervals that are too narrow; they are provided for reference.
-}
-
-\examples{
-\donttest{
-set.seed(123)
-scores <- rnorm(100, mean = 50, sd = 10)
-
-# Basic usage
-res <- PDTSctt(scores, reliability = 0.85)
-res$PDTS
-res$Ancillary
-res$Descriptives
-
-# With density plot and full pairwise matrix
-res2 <- PDTSctt(scores, reliability = 0.85,
-                plot.pairdif = TRUE,
-                return_diffs = TRUE)
-dim(res2$PairwiseDiff)
-
-# Save plot to PDF
-res3 <- PDTSctt(scores, reliability = 0.85,
-                plot.pairdif = TRUE,
-                plot_file = tempfile(fileext = ".pdf"))
-}
-
 }
 \references{
 Muller, J. M. (2006). The probability of obtaining two statistically different
