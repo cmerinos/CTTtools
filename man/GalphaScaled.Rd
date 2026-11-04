@@ -2,93 +2,190 @@
 % Please edit documentation in R/GalphaScaled.R
 \name{GalphaScaled}
 \alias{GalphaScaled}
-\title{Generalized Coefficient Alpha for Scale Scores (\eqn{G\alpha_S})}
+\title{Generalized Coefficient Alpha for Scale Scores}
 \usage{
 GalphaScaled(
   data,
-  transformation = "linear",
+  transformation = c("linear", "nonlinear"),
   scale.type = NULL,
   target.mean = NULL,
   target.sd = NULL,
-  reference.dist = "empirical",
-  target.skew = NULL,
-  target.kurtosis = NULL,
-  ci = FALSE,
-  ci.method = "perc",
+  reference.dist = c("empirical", "normal"),
+  ci = TRUE,
+  conf.level = 0.95,
   B = 1000,
-  round.scale = FALSE,
+  type = c("perc", "bca"),
+  nd = 3,
+  round.method = c("nearest", "up", "down", "none"),
   truncate = TRUE,
   verbose = FALSE
 )
 }
 \arguments{
-\item{data}{A matrix or data.frame of item responses (rows = individuals, columns = items).
-Items can be dichotomous or polytomous. Missing values are not allowed.}
+\item{data}{A data frame or matrix of item responses (rows = persons,
+columns = items). Items can be dichotomous or polytomous.}
 
-\item{transformation}{Character: "linear" or "nonlinear". Defines the type of
-raw-to-scale transformation.}
+\item{transformation}{Character: \code{"linear"} or \code{"nonlinear"}.
+Defines the type of raw-to-scale transformation.}
 
-\item{scale.type}{Character: type of scale score. Ignored if transformation = "linear".
-Options: "percentile", "stanine", "T", "IQ1", "IQ2", "custom".}
+\item{scale.type}{Character: type of scale score. Ignored if
+\code{transformation = "linear"}. Options: \code{"percentile"},
+\code{"stanine"}, \code{"T"}, \code{"IQ1"}, \code{"IQ2"}, \code{"custom"}.}
 
-\item{target.mean}{Numeric: desired mean for linear transformation or for normalized
-scales (T, IQ1, IQ2, custom). Required for "linear" or when scale.type = "custom".}
+\item{target.mean}{Numeric: desired mean for linear transformation or for
+normalized scales (T, IQ1, IQ2, custom). Required for \code{"linear"} or
+when \code{scale.type = "custom"}.}
 
-\item{target.sd}{Numeric: desired standard deviation for linear transformation or
-for normalized scales. Required for "linear" or when scale.type = "custom".}
+\item{target.sd}{Numeric: desired standard deviation for linear
+transformation or for normalized scales. Required for \code{"linear"} or
+when \code{scale.type = "custom"}.}
 
-\item{reference.dist}{Character: reference distribution for nonlinear transformations.
-Currently ignored (reserved for future). If not "empirical", a warning is issued.}
+\item{reference.dist}{Character: reference distribution for nonlinear
+transformations. Options: \code{"empirical"} (default) or
+\code{"normal"}. See Details.}
 
-\item{target.skew}{Numeric: reserved for future extensions (skewness of reference distribution).
-Currently ignored.}
+\item{ci}{Logical. If \code{TRUE} (default), a bootstrap confidence
+interval and standard error are computed.}
 
-\item{target.kurtosis}{Numeric: reserved for future extensions (kurtosis). Currently ignored.}
+\item{conf.level}{Confidence level for the interval. Defaults to 0.95.}
 
-\item{ci}{Logical: if TRUE, bootstrap confidence intervals for \eqn{G\\alpha_S} are computed.}
+\item{B}{Number of bootstrap replications. Defaults to 1000.}
 
-\item{ci.method}{Character: bootstrap method. One of "perc", "bca", or "norm".}
+\item{type}{Type of bootstrap interval: \code{"perc"} (percentile) or
+\code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.}
 
-\item{B}{Integer: number of bootstrap replicates (ignored if ci = FALSE).}
+\item{nd}{Number of decimal places used to round the output. Defaults to 3.}
 
-\item{round.scale}{Logical: if TRUE, scale scores are rounded to the nearest integer
-(e.g., RSS or RNSS as in the article).}
+\item{round.method}{Character: rounding method for scale scores.
+Options: \code{"nearest"} (default), \code{"up"}, \code{"down"},
+\code{"none"}.}
 
-\item{truncate}{Logical: if TRUE, forces \eqn{G\\alpha_S} to the 0 to 1 interval when the estimated
-error variance falls outside the admissible range \eqn{0 \\leq \\sigma^2(s)}.}
+\item{truncate}{Logical: if \code{TRUE} (default), forces
+\eqn{G\alpha_S} to the \code{[0, 1]} interval when the estimated error variance
+falls outside the admissible range \eqn{0 \leq \sigma^2(E_s) \leq \sigma^2(s)}.}
 
-\item{verbose}{Logical: if TRUE, prints progress messages during bootstrap.}
+\item{verbose}{Logical: if \code{TRUE}, reports bootstrap progress via
+\code{message()}. Defaults to \code{FALSE}.}
 }
 \value{
-A list with the following components (each a data.frame or vector):
-\item{proportions}{Data frame with columns: item, score.point, proportion (p_i(c_k)).}
-\item{lord.wingersky}{Data frame: raw.score, g.prob (probability under independence), g.cumprob.}
-\item{variances}{Data frame: var.type (obs.raw, obs.scaled, g.raw, g.scaled), variance, n.eff.}
-\item{ratios}{Data frame: ratio (a1, a2, a2.over.a1), value.}
-\item{se.measurement}{Data frame: scale, sem (standard error of measurement for scale scores).}
-\item{raw.to.scale}{Data frame: raw.score, scale.score, obs.freq, g.freq (probability mass under independence).}
-\item{GalphaS}{Data frame: estimate, ci.lower, ci.upper, ci.method, B (if ci=TRUE).}
+A list with two elements:
+\itemize{
+\item \code{estimates}: A data frame with columns \code{level} (always
+\code{"Scale"}), \code{n}, \code{coef}, \code{se}, \code{lwr.ci},
+\code{upr.ci}, and \code{sem}.
+\item \code{auxiliary}: A list containing the intermediate tables for
+advanced users: \code{proportions}, \code{lord.wingersky},
+\code{variances}, \code{ratios}, \code{se.measurement}, and
+\code{raw.to.scale}.
+}
 }
 \description{
-Implements the generalized coefficient alpha proposed by Almehrizi (2013) to
-estimate internal consistency reliability of scale scores (linear or nonlinear
-transformations of raw scores) under classical test theory.
+Computes the generalized coefficient alpha (\eqn{G\alpha_S}) proposed by
+Almehrizi (2013) to estimate the internal consistency reliability of scale
+scores (linear or nonlinear transformations of raw scores) under classical
+test theory. If requested, a nonparametric bootstrap confidence interval
+and standard error are computed.
 }
-\examples{
-\dontrun{
-# Generate dichotomous data (10 items, 500 persons)
-set.seed(123)
-resp <- matrix(rbinom(5000, 1, 0.6), ncol=10)
-# Linear transformation to T-scores (mean=50, SD=10)
-out1 <- GalphaScaled(resp, transformation="linear", target.mean=50, target.sd=10)
-# Nonlinear: percentile ranks (empirical)
-out2 <- GalphaScaled(resp, transformation="nonlinear", scale.type="percentile",
-                    reference.dist="empirical")
+\details{
+Almehrizi (2013) generalized coefficient alpha to estimate the reliability
+of scale scores, which are transformations of raw scores. The coefficient
+is defined as:
+\deqn{G\alpha_S = 1 - \frac{\sigma^2(E_s)}{\sigma^2(s)},}
+where \eqn{\sigma^2(E_s) = \frac{n}{n-1}\left(\sigma_g^2(s) - \frac{1}{n}\sigma^2(s)\right)}.
+
+\strong{Reference Distribution:} For nonlinear transformations, the
+argument \code{reference.dist} controls how T-scores, IQ scores, stanines,
+and custom scales are derived from the empirical cumulative distribution
+of raw scores.
+\itemize{
+\item \code{"empirical"}: Scale scores are derived directly from the
+empirical percentiles.
+\item \code{"normal"}: Scale scores are normalized using the standard
+normal distribution (\code{qnorm}) applied to empirical percentiles.
 }
 
+\strong{Rounding:} The argument \code{round.method} allows control over
+how scale scores are reported. \code{"nearest"} uses base R's
+\code{round()} (banker's rounding). \code{"up"} uses \code{ceiling()},
+and \code{"down"} uses \code{floor()}. \code{"none"} preserves the
+continuous values (e.g., USS, UNSS).
+
+\strong{Understanding the Auxiliary Tables:}
+The \code{auxiliary} list provides the intermediate calculations detailed
+by Almehrizi (2013). These tables are essential for diagnosing how the
+raw-to-scale transformation affects the reliability of the scores.
+
+\emph{1. The \code{variances} table:}
+This table contains the four variances needed to compute \eqn{G\alpha_S}.
+\itemize{
+\item \code{obs.raw}: The observed variance of the raw scores, \eqn{\sigma^2(x)}.
+\item \code{obs.scaled}: The observed variance of the scale scores, \eqn{\sigma^2(s)}.
+This is the variance of the actual transformed scores in the sample.
+\item \code{g.raw}: The variance of the raw scores assuming independent item
+responses (which equals the sum of item variances).
+\item \code{g.scaled}: The variance of the scale scores under the conditional
+distribution \eqn{g(x|\pi)} (independent item responses).
+}
+
+\emph{2. The \code{ratios} table and the effect of the transformation:}
+This table is crucial for understanding whether the scale transformation
+improved or degraded the reliability compared to raw scores. It reports
+the average effect of the transformation on the two types of variance
+(Equations 18 and 19 in Almehrizi, 2013):
+\itemize{
+\item \code{a1} (\eqn{\sigma^2(s) / \sigma^2(x)}): The average effect of
+the transformation on the \emph{observed} variance. Values > 1
+indicate the transformation spread out the observed scores.
+\item \code{a2} (\eqn{\sigma_g^2(s) / \sigma_g^2(x)}): The average effect
+of the transformation on the \emph{conditional} (error/independent)
+variance. Values > 1 indicate the transformation spread out the
+error distribution.
+\item \code{a2.over.a1}: The ratio of these two effects. This determines
+the direction of the change in reliability:
+\itemize{
+\item If \code{a2.over.a1 = 1}, then \eqn{G\alpha_S = \alpha} (e.g., linear
+transformations where both variances are stretched equally).
+\item If \code{a2.over.a1 < 1}, then \eqn{G\alpha_S > \alpha}. The
+transformation increased reliability (common in normalized
+scales like T-scores or stanines, which compress the middle
+of the distribution).
+\item If \code{a2.over.a1 > 1}, then \eqn{G\alpha_S < \alpha}. The
+transformation decreased reliability (common in percentile
+ranks, which expand the middle of the distribution).
+}
+}
+
+\emph{3. Other tables:}
+\itemize{
+\item \code{proportions}: Observed proportions for each item score point.
+\item \code{lord.wingersky}: The compound binomial/multinomial distribution
+\eqn{g(x|\pi)} obtained via the Lord-Wingersky recursion.
+\item \code{raw.to.scale}: The empirical mapping between raw scores and
+scale scores.
+\item \code{se.measurement}: The standard error of measurement for the
+scale scores.
+}
+
+\emph{Pearson-family reference distributions are planned for a future version.}
+}
+\examples{
+\donttest{
+set.seed(123)
+resp <- matrix(rbinom(5000, 1, 0.6), ncol = 10)
+
+# Linear transformation to T-scores
+out1 <- GalphaScaled(resp, transformation = "linear",
+                     target.mean = 50, target.sd = 10)
+out1$estimates
+
+# Nonlinear: normalized T-scores using normal distribution
+out2 <- GalphaScaled(resp, transformation = "nonlinear", scale.type = "T",
+                     reference.dist = "normal")
+out2$estimates
+}
 
 }
 \references{
 Almehrizi, R. S. (2013). Coefficient alpha and reliability of scale scores.
-Applied Psychological Measurement, 37(6), 438-459. doi:10.1177/0146621613484983
+\emph{Applied Psychological Measurement, 37}(6), 438-459.
 }
