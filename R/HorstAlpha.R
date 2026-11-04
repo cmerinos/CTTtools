@@ -148,7 +148,7 @@
 #'
 #' @references
 #' Horst, P. (1953). Correcting the Kuder-Richardson reliability for dispersion of
-#' item difficulties. Psychological Bulletin, 50(5), 371-374. https://doi.org/10.1037/h0062012
+#' item difficulties. Psychological Bulletin, 50(5), 371-374. \emph{10.1037/h0062012}
 #'
 #' Carroll, J. B. (1945). The effect of difficulty and chance success
 #' on correlation between items or between tests.

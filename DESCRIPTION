@@ -24,7 +24,6 @@ Imports:
     boot,
     lavaan,
     sirt,
-    psych,
     pbapply,
     rlang
 Depends: 
