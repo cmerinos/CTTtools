@@ -2,55 +2,54 @@
 % Please edit documentation in R/FeldtRho.R
 \name{FeldtRho}
 \alias{FeldtRho}
-\title{Bootstrap Confidence Intervals for Feldt's Classical Congeneric Reliability}
+\title{Feldt's Classical Congeneric Reliability with Bootstrap Confidence Interval}
 \usage{
-FeldtRho(x, group = NULL, B = 2000,
-        conf.level = 0.95,
-        type = c("perc", "basic", "bca"),
-        nd = 3)
+FeldtRho(
+  data,
+  group = NULL,
+  ci = TRUE,
+  conf.level = 0.95,
+  B = 1000,
+  type = c("perc", "bca"),
+  nd = 3
+)
 }
 \arguments{
-\item{x}{A data frame or matrix of item responses.}
+\item{data}{A data frame or matrix of item responses (rows = persons,
+columns = items). At least two columns are required.}
 
-\item{group}{Optional grouping vector. If supplied, results are returned for
-the full sample and for each group separately.}
+\item{group}{Optional vector (factor, character, or numeric) of length
+\code{nrow(data)} indicating group membership. If supplied, the
+coefficient is computed for the total sample and for each group.}
 
-\item{B}{Number of bootstrap replications. Default is 2000.}
+\item{ci}{Logical. If \code{TRUE} (default), a bootstrap confidence
+interval and standard error are computed. If \code{FALSE}, only point
+estimates are returned.}
 
-\item{conf.level}{Confidence level for the interval. Default is 0.95.}
+\item{conf.level}{Confidence level for the interval. Defaults to 0.95.}
 
-\item{type}{Type of bootstrap CI: \code{"perc"}, \code{"basic"}, or \code{"bca"}.}
+\item{B}{Number of bootstrap replications. Defaults to 1000.}
 
-\item{nd}{Number of decimal places for rounding.}
+\item{type}{Type of bootstrap interval: \code{"perc"} (percentile) or
+\code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.}
+
+\item{nd}{Number of decimal places used to round the output. Defaults to 3.}
 }
 \value{
-A data frame or a list with two data frames.
+A data frame with columns \code{level}, \code{n}, \code{coef} and,
+when \code{ci = TRUE}, \code{se}, \code{lwr.ci}, \code{upr.ci}.
 }
 \description{
-Computes Feldt's classical congeneric reliability coefficient and estimates
-its confidence interval using nonparametric bootstrap resampling.
-
-This method is appropriate when items measure the same construct but may
-differ in factor loadings, as in congeneric measurement models.
+Computes Feldt's classical congeneric reliability coefficient and, if
+requested, a nonparametric bootstrap confidence interval and standard error.
 }
 \details{
 Feldt's coefficient is an early estimator of congeneric reliability.
 Because its sampling distribution is analytically intractable, bootstrap
 resampling is recommended for interval estimation (Cho, 2016, 2021, 2024).
 
-Returns either a single data frame (no groups) or a list with:
-\itemize{
-\item \code{Total}: results for the entire sample
-\item \code{by.group}: results for each grouping level
-}
-}
-\examples{
-\donttest{
-data(ctt_example)
-FeldtRho(x = ctt_example[, 2:6], B = 500)
-FeldtRho(x = ctt_example[, 2:6], group = ctt_example$sexo)
-}
-
+Rows with any missing values are removed before estimation; a warning
+reports the number of rows removed.
 }
 \references{
 Feldt, L. S., & Brennan, R. L. (1989). Reliability. In R. L. Linn (Ed.),
@@ -58,10 +57,4 @@ Feldt, L. S., & Brennan, R. L. (1989). Reliability. In R. L. Linn (Ed.),
 
 Cho, E. (2016). Making reliability reliable: A systematic approach
 to reliability coefficients. \emph{Organizational Research Methods, 19}(4), 651-682.
-
-Cho, E. (2021). Neither Cronbach's Alpha nor McDonald's Omega:
-A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877-886.
-
-Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis
-of existing simulations. \emph{Psychological Methods, 29}(2), 331-349.
 }

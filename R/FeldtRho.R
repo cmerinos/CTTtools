@@ -1,38 +1,33 @@
-#' Bootstrap Confidence Intervals for Feldt's Classical Congeneric Reliability
+#' Feldt's Classical Congeneric Reliability with Bootstrap Confidence Interval
 #'
 #' @description
-#' Computes Feldt's classical congeneric reliability coefficient and estimates
-#' its confidence interval using nonparametric bootstrap resampling.
+#' Computes Feldt's classical congeneric reliability coefficient and, if
+#' requested, a nonparametric bootstrap confidence interval and standard error.
 #'
-#' This method is appropriate when items measure the same construct but may
-#' differ in factor loadings, as in congeneric measurement models.
-#'
-#' @usage
-#' FeldtRho(x, group = NULL, B = 2000,
-#'         conf.level = 0.95,
-#'         type = c("perc", "basic", "bca"),
-#'         nd = 3)
-#'
-#' @param x A data frame or matrix of item responses.
-#' @param group Optional grouping vector. If supplied, results are returned for
-#'   the full sample and for each group separately.
-#' @param B Number of bootstrap replications. Default is 2000.
-#' @param conf.level Confidence level for the interval. Default is 0.95.
-#' @param type Type of bootstrap CI: \code{"perc"}, \code{"basic"}, or \code{"bca"}.
-#' @param nd Number of decimal places for rounding.
+#' @param data A data frame or matrix of item responses (rows = persons,
+#'   columns = items). At least two columns are required.
+#' @param group Optional vector (factor, character, or numeric) of length
+#'   \code{nrow(data)} indicating group membership. If supplied, the
+#'   coefficient is computed for the total sample and for each group.
+#' @param ci Logical. If \code{TRUE} (default), a bootstrap confidence
+#'   interval and standard error are computed. If \code{FALSE}, only point
+#'   estimates are returned.
+#' @param conf.level Confidence level for the interval. Defaults to 0.95.
+#' @param B Number of bootstrap replications. Defaults to 1000.
+#' @param type Type of bootstrap interval: \code{"perc"} (percentile) or
+#'   \code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.
+#' @param nd Number of decimal places used to round the output. Defaults to 3.
 #'
 #' @details
 #' Feldt's coefficient is an early estimator of congeneric reliability.
 #' Because its sampling distribution is analytically intractable, bootstrap
 #' resampling is recommended for interval estimation (Cho, 2016, 2021, 2024).
 #'
-#' Returns either a single data frame (no groups) or a list with:
-#' \itemize{
-#'   \item \code{Total}: results for the entire sample
-#'   \item \code{by.group}: results for each grouping level
-#' }
+#' Rows with any missing values are removed before estimation; a warning
+#' reports the number of rows removed.
 #'
-#' @return A data frame or a list with two data frames.
+#' @return A data frame with columns \code{level}, \code{n}, \code{coef} and,
+#'   when \code{ci = TRUE}, \code{se}, \code{lwr.ci}, \code{upr.ci}.
 #'
 #' @references
 #' Feldt, L. S., & Brennan, R. L. (1989). Reliability. In R. L. Linn (Ed.),
@@ -41,119 +36,82 @@
 #' Cho, E. (2016). Making reliability reliable: A systematic approach
 #' to reliability coefficients. \emph{Organizational Research Methods, 19}(4), 651-682.
 #'
-#' Cho, E. (2021). Neither Cronbach's Alpha nor McDonald's Omega:
-#' A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877-886.
-#'
-#' Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis
-#' of existing simulations. \emph{Psychological Methods, 29}(2), 331-349.
-#'
-#' @examples
-#' \donttest{
-#' data(ctt_example)
-#' FeldtRho(x = ctt_example[, 2:6], B = 500)
-#' FeldtRho(x = ctt_example[, 2:6], group = ctt_example$sexo)
-#' }
-#'
 #' @export
-FeldtRho <- function(x,
-                    group = NULL,
-                    B = 2000,
-                    conf.level = 0.95,
-                    type = c("perc", "basic", "bca"),
-                    nd = 3) {
+FeldtRho <- function(data, group = NULL,
+                     ci = TRUE, conf.level = 0.95,
+                     B = 1000,
+                     type = c("perc", "bca"),
+                     nd = 3) {
 
   type <- match.arg(type)
-  x <- as.data.frame(x)
+  data <- as.data.frame(data)
 
-  # ---- Feldt classical congeneric reliability
-  Feldtcoef <- function(x) {
-    x <- as.matrix(x)
-    sigma <- stats::cov(x, use = "pairwise.complete.obs")
+  if (ncol(data) < 2L)
+    stop("At least two items (columns) are required.")
+  if (!is.null(group) && length(group) != nrow(data))
+    stop("'group' must have the same length as the number of rows in 'data'.")
+
+  cc <- stats::complete.cases(data)
+  if (any(!cc)) {
+    warning(sum(!cc), " rows with missing values were removed.")
+    data <- data[cc, , drop = FALSE]
+    if (!is.null(group)) group <- group[cc]
+  }
+  if (nrow(data) < 2L)
+    stop("Not enough complete cases (need at least 2).")
+
+  if (ci && !requireNamespace("boot", quietly = TRUE))
+    stop("Package 'boot' is required for confidence intervals.")
+
+  feldt_coef <- function(d) {
+    sigma <- stats::cov(as.matrix(d))
     total <- sum(sigma)
-    # en el original usan cumsum(...)[nrow], que equivale a sum(...)
     sqrd_lambda <- sum((rowSums(sigma) / total)^2)
     (total - sum(diag(sigma))) / ((1 - sqrd_lambda) * total)
   }
 
-  # ---- Bootstrap engine para un grupo
-  boot_one_group <- function(x) {
+  boot_one <- function(d) {
+    theta <- feldt_coef(d)
+    if (!ci) return(list(theta = theta, se = NULL, ci = NULL))
+    bt <- boot::boot(d,
+                     function(dd, i) feldt_coef(dd[i, , drop = FALSE]),
+                     R = B)
+    se_val <- stats::sd(bt$t[, 1L])
+    ci_obj <- boot::boot.ci(bt, conf = conf.level, type = type, index = 1)
+    ci_val <- if (type == "perc") ci_obj$percent[4:5] else ci_obj$bca[4:5]
+    list(theta = theta, se = se_val, ci = ci_val)
+  }
 
-    stat_fun <- function(data, idx) Feldtcoef(data[idx, , drop = FALSE])
-
-    bt <- boot::boot(data = x, statistic = stat_fun, R = B)
-    theta <- bt$t0
-    ci    <- boot::boot.ci(bt, conf = conf.level, type = type)
-
-    if (type == "perc") {
-      lwr <- ci$percent[4]
-      upr <- ci$percent[5]
-    } else if (type == "basic") {
-      lwr <- ci$basic[4]
-      upr <- ci$basic[5]
-    } else {  # "bca"
-      lwr <- ci$bca[4]
-      upr <- ci$bca[5]
+  make_row <- function(res, level, n) {
+    if (ci) {
+      data.frame(level = level, n = n,
+                 coef   = round(res$theta, nd),
+                 se     = round(res$se, nd),
+                 lwr.ci = round(res$ci[1], nd),
+                 upr.ci = round(res$ci[2], nd),
+                 stringsAsFactors = FALSE)
+    } else {
+      data.frame(level = level, n = n,
+                 coef  = round(res$theta, nd),
+                 stringsAsFactors = FALSE)
     }
-
-    data.frame(
-      N      = nrow(x),
-      coef   = theta,
-      lwr.ci = lwr,
-      upr.ci = upr
-    )
   }
 
-  # =====================================================
-  # CASO 1: sin grupos
-  # =====================================================
   if (is.null(group)) {
-
-    out <- boot_one_group(x)
-
-    out[, c("coef", "lwr.ci", "upr.ci")] <-
-      round(out[, c("coef", "lwr.ci", "upr.ci")], nd)
-
-    return(out)
+    out <- make_row(boot_one(data), "Total", nrow(data))
+  } else {
+    group <- factor(group)
+    levs  <- levels(group)
+    rows <- list(make_row(boot_one(data), "Total", nrow(data)))
+    for (lv in levs) {
+      idx <- which(group == lv)
+      rows[[length(rows) + 1L]] <- make_row(
+        boot_one(data[idx, , drop = FALSE]),
+        as.character(lv), length(idx))
+    }
+    out <- do.call(rbind, rows)
+    rownames(out) <- NULL
   }
 
-  # =====================================================
-  # CASO 2: con grupos
-  # =====================================================
-  if (length(group) != nrow(x)) {
-    stop("'group' must have same length as rows of x.")
-  }
-
-  group <- factor(group)
-  levs <- levels(group)
-
-  # --- Total
-  Total <- boot_one_group(x)
-  Total[, c("coef", "lwr.ci", "upr.ci")] <-
-    round(Total[, c("coef", "lwr.ci", "upr.ci")], nd)
-
-  # --- By group
-  by.group <- data.frame(
-    group  = levs,
-    N      = NA_real_,
-    coef   = NA_real_,
-    lwr.ci = NA_real_,
-    upr.ci = NA_real_
-  )
-
-  for (i in seq_along(levs)) {
-    idx  <- which(group == levs[i])
-    temp <- boot_one_group(x[idx, , drop = FALSE])
-    temp[, c("coef", "lwr.ci", "upr.ci")] <-
-      round(temp[, c("coef", "lwr.ci", "upr.ci")], nd)
-
-    by.group$N[i]      <- temp$N
-    by.group$coef[i]   <- temp$coef
-    by.group$lwr.ci[i] <- temp$lwr.ci
-    by.group$upr.ci[i] <- temp$upr.ci
-  }
-
-  return(list(
-    Total   = Total,
-    by.group = by.group
-  ))
+  out
 }
