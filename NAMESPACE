@@ -5,13 +5,13 @@ export(CronbachAlpha)
 export(FeldtRho)
 export(GalphaScaled)
 export(GilmerFeldtRho)
-export(GilmerFeldtciStrat)
 export(HorstAlpha)
 export(KCcomposite)
 export(MOVERcompare)
 export(PDTSctt)
 export(QuallsRho)
 export(RajuBeta)
+export(StratifiedGF)
 export(alphaOmegaDiscrep)
 export(compGFalpha)
 export(eigbootCI)
@@ -35,7 +35,5 @@ importFrom(sirt,
 )
 importFrom(stats,
   aggregate,
-  approx,
-  reshape,
-  var
+  reshape
 )
