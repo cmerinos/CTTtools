@@ -2,9 +2,10 @@
 #'
 #' Computes the confidence-interval (CI) width implied by a reliability coefficient
 #' and (optionally) visualizes how CI width shrinks across a range of reliabilities.
+#' It also reports the standard error of measurement (SEM) in score units.
 #'
 #' The CI width is computed analytically as:
-#' \deqn{\mathrm{width}(r_{xx}) = 2 z_{\alpha/2} \, SD_X \sqrt{r_{xx}(1-r_{xx})}.}
+#' \deqn{\mathrm{width}(r_{xx}) = 2 z_{\alpha/2} \, SD \sqrt{r_{xx}(1-r_{xx})}.}
 #'
 #' In addition, when \code{plot = TRUE} and \code{plot.type = "bars"}, the function
 #' draws vertical CI bars (lower-upper bounds) for a fixed observed score \code{X}
@@ -13,7 +14,7 @@
 #' uncertainty around the true score decreases as reliability increases.
 #'
 #' @param rxx Numeric vector. Reliability coefficient(s) in \eqn{[0, 1]}.
-#' @param sd_x Numeric scalar (> 0). Observed-score standard deviation in the
+#' @param sd Numeric scalar (> 0). Observed-score standard deviation in the
 #'   scale metric (e.g., 15 for IQ-type scores).
 #' @param conf.level Numeric scalar in \eqn{(0, 1)}. Confidence level (default = 0.95).
 #'
@@ -40,7 +41,7 @@
 #'
 #' @param show.width Logical. If \code{TRUE} and \code{plot.type = "bars"}, prints
 #'   the CI width above each vertical bar.
-#' @param width.digits Integer. Number of digits for displayed widths in the bar plot.
+#' @param nd Integer. Number of digits for displayed widths in the bar plot.
 #' @param add.midpoint Logical. If \code{TRUE} and \code{plot.type = "bars"}, adds a
 #'   midpoint marker for the CI center at each reliability value.
 #'
@@ -52,14 +53,15 @@
 #'
 #' The bar plot (\code{plot.type = "bars"}) displays lower and upper bounds for
 #' a fixed observed score \code{X} across a reliability continuum. Although the CI
-#' width depends on \code{sd_x}, \code{conf.level}, and \code{rxx} (not on \code{X}),
+#' width depends on \code{sd}, \code{conf.level}, and \code{rxx} (not on \code{X}),
 #' the bounds themselves depend on \code{X} and \code{mu_x} via the CI center.
 #'
 #' @return
-#' A data frame with two columns:
+#' A data frame with three columns:
 #' \itemize{
 #'   \item \code{rxx}: the supplied reliability value(s).
 #'   \item \code{width}: the corresponding CI width(s) in score units.
+#'   \item \code{sem}: the corresponding standard error of measurement in score units.
 #' }
 #'
 #' If \code{plot = TRUE} and \code{plot.type = "bars"}, the function returns
@@ -72,18 +74,18 @@
 #'
 #' @examples
 #' # Example 1: CI width for a single reliability value
-#' reliabwidth(rxx = 0.80, sd_x = 15, conf.level = 0.95)
+#' reliabwidth(rxx = 0.80, sd = 15, conf.level = 0.95)
 #'
 #' # Example 2: Several reliabilities at once
-#' reliabwidth(rxx = c(0.60, 0.70, 0.80, 0.90), sd_x = 10)
+#' reliabwidth(rxx = c(0.60, 0.70, 0.80, 0.90), sd = 10)
 #'
 #' # Example 3: Plot width vs reliability (smooth curve)
-#' reliabwidth(rxx = 0.72, sd_x = 10,
+#' reliabwidth(rxx = 0.72, sd = 10,
 #'             plot = TRUE, plot.type = "width",
 #'             r.min = 0.60, r.max = 0.95, grid = 200)
 #'
 #' # Example 4: Plot CI bars (bounds) for a fixed observed score
-#' reliabwidth(rxx = 0.72, sd_x = 10,
+#' reliabwidth(rxx = 0.72, sd = 10,
 #'             plot = TRUE, plot.type = "bars",
 #'             X = 40, mu_x = 50,
 #'             r.min = 0.60, r.max = 0.80, grid = 12,
@@ -91,25 +93,25 @@
 #'
 #' @export
 reliabwidth <- function(rxx,
-                     sd_x,
-                     conf.level = 0.95,
-                     plot = FALSE,
-                     r.min = 0.20,
-                     r.max = 0.99,
-                     grid = 200,
-                     plot.type = c("width", "bars"),
-                     # only needed for plot.type = "bars"
-                     X = NULL,
-                     mu_x = NULL,
-                     show.width = TRUE,
-                     width.digits = 2,
-                     add.midpoint = TRUE) {
+                        sd,
+                        conf.level = 0.95,
+                        plot = FALSE,
+                        r.min = 0.20,
+                        r.max = 0.99,
+                        grid = 200,
+                        plot.type = c("width", "bars"),
+                        # only needed for plot.type = "bars"
+                        X = NULL,
+                        mu_x = NULL,
+                        show.width = TRUE,
+                        nd = 2,
+                        add.midpoint = TRUE) {
 
   # ---- validations ----
   if (!is.numeric(rxx) || anyNA(rxx)) stop("'rxx' must be numeric and non-missing.")
   if (any(rxx < 0 | rxx > 1)) stop("'rxx' must be between 0 and 1.")
-  if (!is.numeric(sd_x) || length(sd_x) != 1 || is.na(sd_x) || sd_x <= 0) {
-    stop("'sd_x' must be a single positive number.")
+  if (!is.numeric(sd) || length(sd) != 1 || is.na(sd) || sd <= 0) {
+    stop("'sd' must be a single positive number.")
   }
   if (!is.numeric(conf.level) || length(conf.level) != 1 || is.na(conf.level) ||
       conf.level <= 0 || conf.level >= 1) {
@@ -118,9 +120,10 @@ reliabwidth <- function(rxx,
 
   z <- stats::qnorm(1 - (1 - conf.level) / 2)
 
-  # core output for supplied rxx
-  width <- 2 * z * sd_x * sqrt(rxx - rxx^2)
-  out <- data.frame(rxx = rxx, width = width)
+  # core output for supplied rxx (adding SEM)
+  sem <- sd * sqrt(1 - rxx)
+  width <- 2 * z * sem
+  out <- data.frame(rxx = rxx, width = width, sem = sem)
   rownames(out) <- NULL
 
   # ---- optional plot ----
@@ -140,7 +143,7 @@ reliabwidth <- function(rxx,
 
     if (plot.type == "width") {
 
-      wseq <- 2 * z * sd_x * sqrt(rseq - rseq^2)
+      wseq <- 2 * z * sd * sqrt(rseq - rseq^2)
 
       graphics::plot(rseq, wseq,
                      type = "l",
@@ -163,8 +166,8 @@ reliabwidth <- function(rxx,
         stop("For plot.type = 'bars', provide a single numeric 'mu_x'.")
       }
 
-      center <- sd_x * (rseq * (X - mu_x) / sd_x) + mu_x
-      margin <- z * sd_x * sqrt(rseq - rseq^2)
+      center <- sd * (rseq * (X - mu_x) / sd) + mu_x
+      margin <- z * sd * sqrt(rseq - rseq^2)
 
       lwr <- center - margin
       upr <- center + margin
@@ -195,7 +198,7 @@ reliabwidth <- function(rxx,
 
       # annotate width for each bar
       if (isTRUE(show.width)) {
-        labs <- format(round(wseq, width.digits), nsmall = width.digits)
+        labs <- format(round(wseq, nd), nsmall = nd)
         graphics::text(rseq, upr, labels = labs, pos = 3, cex = 0.8)
       }
 
