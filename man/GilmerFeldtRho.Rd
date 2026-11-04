@@ -2,77 +2,101 @@
 % Please edit documentation in R/GilmerFeldtRho.R
 \name{GilmerFeldtRho}
 \alias{GilmerFeldtRho}
-\title{Gilmer–Feldt Congeneric Reliability Coefficient, and Bootstrap Confidence Intervals}
+\title{Gilmer-Feldt Congeneric Reliability with Bootstrap Confidence Interval}
 \usage{
-GilmerFeldtRho(x, group = NULL, B = 2000,
-              conf.level = 0.95,
-              type = c("perc", "basic", "bca"),
-              nd = 3)
+GilmerFeldtRho(
+  data,
+  group = NULL,
+  ci = TRUE,
+  conf.level = 0.95,
+  B = 1000,
+  type = c("perc", "bca"),
+  nd = 3
+)
 }
 \arguments{
-\item{x}{A data frame or matrix of item responses (persons × items).}
+\item{data}{A data frame or matrix of item responses (rows = persons,
+columns = items). At least two columns are required.}
 
-\item{group}{Optional vector indicating group membership. If provided,
-the function returns results for the total sample and for each group.}
+\item{group}{Optional vector (factor, character, or numeric) of length
+\code{nrow(data)} indicating group membership. If supplied, the
+coefficient is computed for the total sample and for each group.}
 
-\item{B}{Number of bootstrap resamples. Defaults to 2000.}
+\item{ci}{Logical. If \code{TRUE} (default), a bootstrap confidence
+interval and standard error are computed. If \code{FALSE}, only point
+estimates are returned.}
 
 \item{conf.level}{Confidence level for the interval. Defaults to 0.95.}
 
-\item{type}{Type of bootstrap CI: \code{"perc"}, \code{"basic"}, or \code{"bca"}.}
+\item{B}{Number of bootstrap replications. Defaults to 1000.}
 
-\item{nd}{Number of decimal places used to round the output.}
+\item{type}{Type of bootstrap interval: \code{"perc"} (percentile) or
+\code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.}
+
+\item{nd}{Number of decimal places used to round the output. Defaults to 3.}
 }
 \value{
-A data frame or a list containing \code{Total} and \code{by.group}.
+A data frame with columns \code{level}, \code{n}, \code{coef} and,
+when \code{ci = TRUE}, \code{se}, \code{lwr.ci}, \code{upr.ci}. The
+\code{level} column contains \code{"Total"} followed by the group labels
+when \code{group} is supplied.
 }
 \description{
-Computes the classical congeneric reliability coefficient proposed by
-Gilmer and Feldt (1983), and estimates its confidence interval using
-nonparametric case–resampling bootstrap.
-
-This function provides a unified, simple interface for obtaining
-reliability estimates and bootstrap intervals for congeneric measures,
-following modern recommendations for reliability assessment
-(see Cho, 2016, 2021, 2024).
+Computes the congeneric reliability coefficient proposed by Gilmer and
+Feldt (1983) and, if requested, a nonparametric bootstrap confidence
+interval and standard error.
 }
 \details{
-The Gilmer-Feldt coefficient is a classical reliability estimator suited
-for congeneric tests, where items measure the same construct but do not
-necessarily have equal loadings.
+Let \eqn{\mathbf{S}} be the sample covariance matrix of the \eqn{k} parts,
+with variances on the diagonal and covariances off the diagonal. Define
+the off-diagonal row sums
+\deqn{\Sigma_i = \sum_{j \neq i} s_{ij},}
+and let \eqn{\Sigma_h = \max_i \Sigma_i} be the largest row sum, attained
+in row \eqn{h}. Let \eqn{s_{h,i}} be the \eqn{i}-th element of row \eqn{h}
+(including the diagonal variance when \eqn{i = h}). Define
+\deqn{D_h = 1, \qquad D_i = \frac{\Sigma_i - s_{h,i}}{\Sigma_h - s_{h,i}} \;\; (i \neq h).}
+Then
+\deqn{W = \sum_{i=1}^k D_i^2, \qquad Q = \left(\sum_{i=1}^k D_i\right)^2, \qquad T = \sum_{i=1}^k \Sigma_i,}
+and the Gilmer-Feldt coefficient is
+\deqn{\rho_{\mathrm{GF}} = \frac{Q}{Q - W} \cdot \frac{T}{S_{\mathrm{tot}}^2},}
+where \eqn{S_{\mathrm{tot}}^2} is the variance of the total score (the sum
+of all elements in \eqn{\mathbf{S}}).
 
-Because the sampling distribution of congeneric reliability estimators
-is often asymmetric, bootstrap resampling is recommended for interval
-estimation (Cho, 2016; 2021; 2024).
+When the parts are tau-equivalent (all \eqn{\Sigma_i} equal), the
+coefficient reduces to Cronbach's alpha.
 
-The function returns either:
-\itemize{
-\item A data frame (if \code{group = NULL}), or
-\item A list with:
-\itemize{
-\item \code{Total}: reliability and CI for the whole sample
-\item \code{by.group}: reliability and CI for each group
-}
-}
+Because the sampling distribution of congeneric reliability estimators is
+often asymmetric, bootstrap resampling is recommended for interval
+estimation (Cho, 2016, 2021, 2024).
+
+Rows with any missing values are removed before estimation; a warning
+reports the number of rows removed.
 }
 \examples{
 \donttest{
-data(ctt_example)
-GilmerFeldtRho(x = ctt_example[, 19:25], B = 100)
-GilmerFeldtRho(x = ctt_example[, 19:25], group = ctt_example$sexo)
+set.seed(123)
+dat <- matrix(rnorm(100 * 5), ncol = 5)
+GilmerFeldtRho(dat, B = 200)
+group <- rep(1:2, each = 50)
+GilmerFeldtRho(dat, group = group, B = 200)
 }
 
 }
 \references{
+Feldt, L. S., & Charter, R. A. (2003). Estimation of internal consistency
+reliability when test parts vary in effective length. \emph{Measurement
+and Evaluation in Counseling and Development, 36}(1), 23-27.
+
 Gilmer, J. S., & Feldt, L. S. (1983). Reliability estimation for a test
-with parts of unknown lengths. \emph{Psychometrika, 48}(1), 99–111.
+with parts of unknown lengths. \emph{Psychometrika, 48}(1), 99-111.
 
-Cho, E. (2016). Making reliability reliable: A systematic approach to reliability coefficients.
-\emph{Organizational Research Methods, 19}(4), 651–682.
+Cho, E. (2016). Making reliability reliable: A systematic approach to
+reliability coefficients. \emph{Organizational Research Methods, 19}(4),
+651-682.
 
-Cho, E. (2021). Neither Cronbach's Alpha nor McDonald's Omega:
-A commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877–886.
+Cho, E. (2021). Neither Cronbach's Alpha nor McDonald's Omega: A
+commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877-886.
 
-Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis of existing simulations.
-\emph{Psychological Methods, 29}(2), 331–349.
+Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis of
+existing simulations. \emph{Psychological Methods, 29}(2), 331-349.
 }
