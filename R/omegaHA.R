@@ -63,7 +63,7 @@
 #' Hancock, G. R., & An, J. (2020). A closed-form alternative for
 #' estimating omega reliability under unidimensionality.
 #' \emph{Measurement: Interdisciplinary Research and Perspectives, 18}(1), 1-14.
-#' \url{https://doi.org/10.1080/15366367.2019.1656049}
+#' \doi{10.1080/15366367.2019.1656049}
 #'
 #' The core closed-form estimator implemented here follows the
 #' \code{hancockan} function in the \pkg{reliacoef} package; this

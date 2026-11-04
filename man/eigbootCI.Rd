@@ -47,4 +47,15 @@ Computes eigenvalues of a correlation matrix (Pearson or polychoric),
 builds percentile bootstrap confidence intervals for each eigenvalue, and
 optionally renders a scree plot with error bars. Intended as a quick
 dimensionality check for a set of questionnaire items.
+The procedure is a simple check for approximate unidimensionality
+(Humphris et al., 2018; Schoenmakers et al., 2026).
+}
+\references{
+Humphris G. M., Watson E., Sharpe M., Ozakinci G. (2018). Unidimensional scales
+for fears of cancer recurrence and their psychometric properties: The FCR4 and FCR7.
+\emph{Health and Quality of Life Outcomes, 16}(1), 30. \doi{10.1186/s12955-018-0850-x}
+
+Schoenmakers, M., Tijmstra, J., Vermunt, J. K., & Bolsinova, M. (2026). How Extreme
+Is It Anyways? An Empirical Investigation Into the Prevalence and Strength of Extreme
+Response Style. \emph{Educational and Psychological Measurement, 86}(6), 1101-1129. \doi{10.1177/00131644261435119}
 }

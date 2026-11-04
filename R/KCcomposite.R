@@ -110,10 +110,8 @@
 #' }
 #'
 #' @references
-#' Kane, M., & Case, S. M. (2004).
-#' *The reliability and validity of weighted composite scores.*
-#' Applied Measurement in Education, 17(3), 221-240.
-#' https://doi.org/10.1207/s15324818ame1703_1
+#' Kane, M., & Case, S. M. (2004). The reliability and validity of weighted composite scores.
+#' \emph{Applied Measurement in Education, 17}(3), 221-240. \doi{10.1207/s15324818ame1703_1}
 #'
 #' @export
 KCcomposite <- function(data,

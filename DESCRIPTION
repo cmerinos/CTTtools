@@ -1,23 +1,23 @@
 Package: CTTtools
 Type: Package
-Title: What the Package Does (Title Case)
-Version: 0.3.0
+Title: Extended Reliability and Score Analysis Under Classical Test Theory
+Version: 0.4.0
 Authors@R: c(
     person(
-      "Jane", "Doe",
+      "Cesar", "Merino-Soto",
       email = "sikayax@yahoo.com.ar",
       role = c("aut", "cre")
     )
   )
-Description: More about what it does (maybe more than one line).
-    Continuation lines should be indented.
+Description: Provides methods that extend routine psychometric analyses mainly based on Classical Test Theory. The package implements reliability estimation under tau-equivalent, congeneric, stratified, composite, and transformed-score; bootstrap confidence intervals; reliability-comparison procedures; check of dimensionality eigenvalues using bootstrap confidence interval; score precision indices; true-score and  error-variance decomposition; change score  methods; reliability focused in Local  Structural Equation Modeling; and analyses of the practical consequences of measurement error for effect sizes and score interpretation. The package is intended to support psychometric and methodological research, test development, experimentation, and reporting beyond conventional point estimates of internal consistency.
 License: GPL (>= 3)
 Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
 Suggests: 
     testthat (>= 3.0.0),
-    ggplot2
+    ggplot2,
+    MASS
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
 Imports: 
@@ -29,3 +29,5 @@ Imports:
     rlang
 Depends: 
     R (>= 3.5)
+URL: https://github.com/cmerinos/CTTtools
+BugReports: https://github.com/TUUSUARIO/CTTtools/issues
