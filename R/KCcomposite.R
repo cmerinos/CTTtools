@@ -3,284 +3,273 @@
 #' @title Reliability and Validity of Weighted Composite Scores
 #'
 #' @description
-#' Computes the reliability and validity of a weighted composite score
-#' following the content-based model proposed by Kane and Case (2004).
-#' The method evaluates how well an observed weighted composite
-#' \eqn{X_c = \sum w_i X_i} approximates a *target composite*
+#' Computes the reliability, validity, and standard error of measurement (SEM)
+#' of a weighted composite score following the content-based model proposed by
+#' Kane and Case (2004). The method evaluates how well an observed weighted
+#' composite \eqn{X_c = \sum w_i X_i} approximates a \emph{target composite}
 #' \eqn{T_c = \sum \alpha_i T_i}, where the target weights \eqn{\alpha_i}
 #' are defined a priori, and the observed weights \eqn{w_i} correspond to the
 #' composite actually used by the practitioner.
 #'
 #' @details
-#' The method assumes a classical test theory model in which each observed score
-#' \eqn{X_i} decomposes as \eqn{X_i = T_i + e_i}, with uncorrelated errors.
-#' Given:
-#'
-#' * \eqn{\Sigma_X}: observed covariance matrix of the subtests
-#' * \eqn{r_i}: reliability of subtest \eqn{i}
-#' * \eqn{\Sigma_T}: true-score covariance matrix
-#'
-#' the true-score covariance matrix is constructed as:
-#'
-#' \deqn{
-#'   \Sigma_T(i,i) = r_i\,\Sigma_X(i,i), \qquad
-#'   \Sigma_T(i,j) = \Sigma_X(i,j) \ (i \neq j)
-#' }
+#' The method assumes a classical test theory model in which each observed
+#' subtest score \eqn{X_i} decomposes as \eqn{X_i = T_i + e_i}, with
+#' uncorrelated errors. Given the observed covariance matrix \eqn{\Sigma_X}
+#' and the subtest reliabilities \eqn{r_i}, the true-score covariance matrix
+#' is constructed as:
+#' \deqn{\Sigma_T(i,i) = r_i\,\Sigma_X(i,i), \qquad \Sigma_T(i,j) = \Sigma_X(i,j) \ (i \neq j).}
 #'
 #' The reliability of the observed composite \eqn{X_c = \sum w_i X_i} is:
+#' \deqn{\text{Rel}(X_c) = \frac{w^\top \Sigma_T w}{w^\top \Sigma_X w}.}
 #'
-#' \deqn{
-#'   \text{Rel}(X_c) =
-#'   \frac{w^\top \Sigma_T w}{w^\top \Sigma_X w}
-#' }
+#' The validity of the composite (correlation with the target composite) is:
+#' \deqn{\rho_{T_c X_c} = \frac{\alpha^\top \Sigma_T w}{\sqrt{(\alpha^\top \Sigma_T \alpha)(w^\top \Sigma_X w)}}.}
 #'
-#' The *validity of the composite* (correlation with the target composite) is:
+#' In addition, the function reports the **Standard Error of Measurement (SEM)**
+#' for the composite, computed as \eqn{SEM = \sqrt{w^\top \Sigma_X w} \sqrt{1 - \text{Rel}(X_c)}}.
 #'
-#' \deqn{
-#'   \rho_{T_c X_c} =
-#'   \frac{\alpha^\top \Sigma_T w}
-#'        { \sqrt{
-#'          (\alpha^\top \Sigma_T \alpha)\;
-#'          (w^\top \Sigma_X w)
-#'        } }
-#' }
-#'
-#' A contrast set of weights \code{w0} is provided (default: equal weights), so
-#' the method also reports the improvement (difference) in composite reliability
-#' and validity when using the user-specified \code{w} instead of \code{w0}.
+#' A contrast set of weights \code{contrast.w} is provided (default: equal
+#' weights), so the method also reports the improvement (difference) in
+#' composite reliability and validity when using the user-specified
+#' \code{observed.w} instead of \code{contrast.w}.
 #'
 #' Finally, the function computes "subtest-deleted" versions of the composite,
-#' analogous to "alpha if item deleted": recomputing \eqn{\text{Rel}(X_c)}
-#' and \eqn{\rho_{T_c X_c}} after removing each subtest and renormalizing the weights.
-#'
+#' analogous to "alpha if item deleted": recomputing the metrics after removing
+#' each subtest and renormalizing the weights.
 #'
 #' @param data A numeric data frame or matrix, where each column is a subtest.
-#' @param rel A numeric vector of length \eqn{k} containing the reliability of each subtest.
-#' @param alpha A numeric vector of target-composite weights (length \eqn{k}, sum = 1).
-#'   If \code{NULL}, equal weights are used.
-#' @param w A numeric vector of observed-composite weights (length \eqn{k}, sum = 1).
-#'   If \code{NULL}, defaults to \code{alpha}.
-#' @param w0 A numeric vector of contrast weights (length \eqn{k}, sum = 1).
-#'   Defaults to equal weights \eqn{1/k}.
-#' @param ci Logical. If \code{TRUE}, computes confidence intervals using nonparametric bootstrap.
-#' @param B Number of bootstrap samples (if \code{ci = TRUE}). Default is 1000.
-#' @param conf.level Confidence level for bootstrap intervals. Default is 0.95.
-#' @param nd Number of digits for rounding output. Default is 3.
-#' @param seed Optional random seed for reproducibility.
+#' @param rel A numeric vector of length \eqn{k} containing the reliability of
+#'   each subtest.
+#' @param target.w A numeric vector of target-composite weights (length \eqn{k}).
+#'   They will be normalized to sum to 1. If \code{NULL}, equal weights are used.
+#' @param observed.w A numeric vector of observed-composite weights (length \eqn{k}).
+#'   They will be normalized to sum to 1. If \code{NULL}, defaults to \code{target.w}.
+#' @param contrast.w A numeric vector of contrast weights (length \eqn{k}).
+#'   They will be normalized to sum to 1. Defaults to equal weights \eqn{1/k}.
+#' @param ci Logical. If \code{TRUE} (default), computes bootstrap confidence
+#'   intervals and standard errors.
+#' @param conf.level Confidence level for the intervals. Defaults to 0.95.
+#' @param B Number of bootstrap replications. Defaults to 1000.
+#' @param type Type of bootstrap interval: \code{"perc"} (percentile) or
+#'   \code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.
+#' @param nd Number of decimal places used to round the output. Defaults to 3.
 #'
-#' @return
-#' A list with four elements:
-#' \describe{
-#'   \item{\code{Summary}}{
-#'     A 4x3 table with:
-#'       \itemize{
-#'         \item \code{relC}: composite reliability
-#'         \item \code{valC}: composite validity
-#'         \item \code{w0.relC}: improvement in reliability over contrast weights
-#'         \item \code{w0.valC}: improvement in validity over contrast weights
-#'       }
-#'     Each row includes estimate, lower CI, and upper CI.
-#'   }
-#'
-#'   \item{\code{SigmaX}}{Observed covariance matrix of subtests.}
-#'
-#'   \item{\code{SigmaT}}{True-score covariance matrix derived from \code{rel} and \code{SigmaX}.}
-#'
-#'   \item{\code{if.subtest}}{
-#'     A table showing composite reliability and validity after deleting each subtest.
-#'   }
-#' }
-#'
-#' @examples
-#' \dontrun{
-#' data <- data.frame(
-#'   S1 = rnorm(200),
-#'   S2 = rnorm(200),
-#'   S3 = rnorm(200)
-#' )
-#'
-#' KCcomposite(
-#'   data  = data,
-#'   rel   = c(.80, .75, .70),
-#'   alpha = c(.5, .3, .2),
-#'   w     = c(.6, .2, .2),
-#'   ci    = TRUE,
-#'   B     = 500
-#' )
+#' @return A list with three elements:
+#' \itemize{
+#'   \item \code{estimates}: A data frame with columns \code{level},
+#'         \code{n}, \code{coef}, \code{se}, \code{lwr.ci}, \code{upr.ci}.
+#'         The levels are \code{relC}, \code{valC}, \code{w0.relC},
+#'         \code{w0.valC}, and \code{semC}.
+#'   \item \code{subtest.deleted}: A data frame showing the metrics
+#'         (\code{relC}, \code{valC}, \code{semC}) after deleting each subtest.
+#'   \item \code{auxiliary}: A list with the observed covariance matrix
+#'         (\code{SigmaX}) and the true-score covariance matrix (\code{SigmaT}).
 #' }
 #'
 #' @references
-#' Kane, M., & Case, S. M. (2004). The reliability and validity of weighted composite scores.
-#' \emph{Applied Measurement in Education, 17}(3), 221-240. \doi{10.1207/s15324818ame1703_1}
+#' Kane, M., & Case, S. M. (2004). The reliability and validity of weighted
+#'   composite scores. \emph{Applied Measurement in Education, 17}(3), 221-240.
+#'
+#' @examples
+#' # Example: A test composed of 3 subtests (Verbal, Quantitative, Spatial).
+#' set.seed(123)
+#' data <- data.frame(
+#'   Verbal = rnorm(200),
+#'   Quant  = rnorm(200),
+#'   Spatial = rnorm(200)
+#' )
+#' # Creating correlations between subtests
+#' data$Quant <- data$Verbal * 0.5 + data$Quant * 0.86
+#' data$Spatial <- data$Verbal * 0.3 + data$Spatial * 0.95
+#'
+#' # Scenario: The test blueprint (target weights) requires 50% Verbal,
+#' # 30% Quantitative, and 20% Spatial. However, the test form actually
+#' # used 40% Verbal, 40% Quantitative, and 20% Spatial.
+#' res <- KCcomposite(
+#'   data = data,
+#'   rel = c(0.85, 0.78, 0.80),         # Subtest reliabilities
+#'   target.w = c(0.50, 0.30, 0.20),    # Theoretical blueprint weights
+#'   observed.w = c(0.40, 0.40, 0.20),  # Weights actually used
+#'   B = 500
+#' )
+#'
+#' # The 'estimates' table shows:
+#' # relC: reliability of the used composite
+#' # valC: validity of the used composite (vs the theoretical target)
+#' # w0.relC: How much reliability was lost/gained vs equal weights
+#' # w0.valC: How much validity was lost/gained vs equal weights
+#' # semC: Standard Error of Measurement of the composite
+#' print(res$estimates)
+#'
+#' # The 'subtest.deleted' table shows what happens if we drop a subtest
+#' print(res$subtest.deleted)
 #'
 #' @export
 KCcomposite <- function(data,
                         rel,
-                        alpha = NULL,
-                        w = NULL,
-                        w0 = NULL,
-                        ci = FALSE,
-                        B = 1000,
+                        target.w = NULL,
+                        observed.w = NULL,
+                        contrast.w = NULL,
+                        ci = TRUE,
                         conf.level = 0.95,
-                        nd = 3,
-                        seed = NULL) {
+                        B = 1000,
+                        type = c("perc", "bca"),
+                        nd = 3) {
 
-  # -----------------------------------------
-  #  Preparation and Checkups
-  # -----------------------------------------
+  type <- match.arg(type)
+  data <- as.data.frame(data)
+
+  # ---- 1. Data preparation ----
+  cc <- stats::complete.cases(data)
+  if (any(!cc)) {
+    warning(sum(!cc), " rows with missing values were removed.")
+    data <- data[cc, , drop = FALSE]
+  }
+
   data <- as.matrix(data)
   if (!is.numeric(data)) stop("'data' must be a numeric matrix or data.frame.")
 
   n <- nrow(data)
   k <- ncol(data)
   if (k < 2) stop("At least two subtests (columns) are required.")
+  if (n < 3) stop("Not enough complete cases (need at least 3).")
 
-  if (length(rel) != k)
-    stop("'rel' must have length equal to the number of subtests.")
-  if (any(rel < 0 | rel > 1, na.rm = TRUE))
-    stop("'rel' must be between 0 and 1.")
+  if (length(rel) != k) stop("'rel' must have length equal to the number of subtests.")
+  if (any(rel < 0 | rel > 1)) stop("'rel' must be between 0 and 1.")
 
-  # target weight (alpha)
-  if (is.null(alpha)) {
-    alpha <- rep(1 / k, k)
-  } else {
-    alpha <- alpha / sum(alpha)
+  # ---- 2. Weights normalization ----
+  if (is.null(target.w)) target.w <- rep(1 / k, k) else target.w <- target.w / sum(target.w)
+  if (is.null(observed.w)) observed.w <- target.w else observed.w <- observed.w / sum(observed.w)
+  if (is.null(contrast.w)) contrast.w <- rep(1 / k, k) else contrast.w <- contrast.w / sum(contrast.w)
+
+  if (ci && !requireNamespace("boot", quietly = TRUE)) {
+    stop("Package 'boot' is required for confidence intervals.")
   }
 
-  # Obseved weight (w)
-  if (is.null(w)) {
-    w <- alpha
-  } else {
-    w <- w / sum(w)
+  # ---- 3. Core calculation function ----
+  calc_metrics <- function(d, rel_vec, tw, ow, cw) {
+    SX <- stats::cov(d)
+    ST <- SX
+    diag(ST) <- rel_vec * diag(SX)
+
+    # Composite with observed.w
+    var_Xc <- as.numeric(t(ow) %*% SX %*% ow)
+    var_Tc <- as.numeric(t(tw) %*% ST %*% tw)
+    cov_TX <- as.numeric(t(tw) %*% ST %*% ow)
+
+    relC <- as.numeric(t(ow) %*% ST %*% ow) / var_Xc
+    valC <- cov_TX / sqrt(var_Tc * var_Xc)
+    semC <- sqrt(var_Xc) * sqrt(1 - relC)
+
+    # Composite with contrast.w
+    var_Xc0 <- as.numeric(t(cw) %*% SX %*% cw)
+    relC0 <- as.numeric(t(cw) %*% ST %*% cw) / var_Xc0
+    cov_TX0 <- as.numeric(t(tw) %*% ST %*% cw)
+    valC0 <- cov_TX0 / sqrt(var_Tc * var_Xc0)
+
+    c(relC = relC, valC = valC,
+      w0.relC = relC - relC0,
+      w0.valC = valC - valC0,
+      semC = semC)
   }
 
-  # Contraste weights (w0)
-  if (is.null(w0)) {
-    w0 <- rep(1 / k, k)
-  } else {
-    w0 <- w0 / sum(w0)
-  }
+  # ---- 4. Point estimates ----
+  point_est <- calc_metrics(data, rel, target.w, observed.w, contrast.w)
 
-  # -----------------------------------------
-  #  Internal function relC / valC
-  # -----------------------------------------
-  comp_rel_val <- function(SX, ST, alpha, w) {
-    var_Tc <- as.numeric(t(alpha) %*% ST %*% alpha)
-    var_Xc <- as.numeric(t(w)     %*% SX %*% w)
-    cov_TX <- as.numeric(t(alpha) %*% ST %*% w)
+  se_val <- rep(NA_real_, 5)
+  ci_val <- matrix(NA_real_, nrow = 5, ncol = 2)
 
-    validity <- cov_TX / sqrt(var_Tc * var_Xc)
-    rel_comp <- as.numeric(t(w) %*% ST %*% w / var_Xc)
-
-    list(reliability = rel_comp, validity = validity)
-  }
-
-  # -----------------------------------------
-  #  Matrixs SigmaX, SigmaT
-  # -----------------------------------------
-  SigmaX <- stats::cov(data, use = "pairwise.complete.obs")
-  SigmaT <- SigmaX
-  diag(SigmaT) <- rel * diag(SigmaX)
-
-  # Composite con w
-  res_w  <- comp_rel_val(SigmaX, SigmaT, alpha, w)
-  # Composite con w0
-  res_w0 <- comp_rel_val(SigmaX, SigmaT, alpha, w0)
-
-  relC   <- res_w$reliability
-  valC   <- res_w$validity
-  relC0  <- res_w0$reliability
-  valC0  <- res_w0$validity
-
-  w0.relC <- relC - relC0
-  w0.valC <- valC - valC0
-
-  # -----------------------------------------
-  #  Confidence Intervals (only if ci = TRUE)
-  # -----------------------------------------
-  ci_relC <- ci_valC <- ci_w0_relC <- ci_w0_valC <- c(NA, NA)
-
+  # ---- 5. Bootstrap ----
   if (ci) {
-    if (!is.null(seed)) set.seed(seed)
-
-    relC_boot  <- numeric(B)
-    valC_boot  <- numeric(B)
-    relC0_boot <- numeric(B)
-    valC0_boot <- numeric(B)
-
-    for (b in seq_len(B)) {
-      idx <- sample.int(n, size = n, replace = TRUE)
-      SXb <- stats::cov(data[idx, , drop = FALSE])
-      STb <- SXb
-      diag(STb) <- rel * diag(SXb)
-
-      rb  <- comp_rel_val(SXb, STb, alpha, w)
-      rb0 <- comp_rel_val(SXb, STb, alpha, w0)
-
-      relC_boot[b]  <- rb$reliability
-      valC_boot[b]  <- rb$validity
-      relC0_boot[b] <- rb0$reliability
-      valC0_boot[b] <- rb0$validity
+    boot_stat <- function(d, indices) {
+      d_boot <- d[indices, , drop = FALSE]
+      tryCatch({
+        calc_metrics(d_boot, rel, target.w, observed.w, contrast.w)
+      }, error = function(e) rep(NA_real_, 5))
     }
 
-    alpha_ci <- (1 - conf.level) / 2
+    bt <- boot::boot(data = data, statistic = boot_stat, R = B)
 
-    ci_relC    <- stats::quantile(relC_boot,     probs = c(alpha_ci, 1 - alpha_ci))
-    ci_valC    <- stats::quantile(valC_boot,     probs = c(alpha_ci, 1 - alpha_ci))
-    ci_w0_relC <- stats::quantile(relC_boot - relC0_boot, probs = c(alpha_ci, 1 - alpha_ci))
-    ci_w0_valC <- stats::quantile(valC_boot - valC0_boot, probs = c(alpha_ci, 1 - alpha_ci))
+    # Standard Errors
+    se_val <- apply(bt$t, 2, stats::sd, na.rm = TRUE)
+
+    # Confidence Intervals
+    get_ci <- function(idx) {
+      vals <- bt$t[, idx]
+      valid <- !is.na(vals) & is.finite(vals)
+      if (sum(valid) < 10) return(c(NA_real_, NA_real_))
+
+      if (type == "perc") {
+        return(as.numeric(stats::quantile(vals[valid],
+                                          probs = c((1 - conf.level)/2, 1 - (1 - conf.level)/2),
+                                          na.rm = TRUE)))
+      } else {
+        bt_sub <- bt
+        bt_sub$t <- matrix(vals[valid], ncol = 1)
+        bt_sub$t0 <- bt$t0[idx]
+        bt_sub$R <- sum(valid)
+        ci_obj <- tryCatch(boot::boot.ci(bt_sub, conf = conf.level, type = "bca", index = 1), error = function(e) NULL)
+        if (is.null(ci_obj) || is.null(ci_obj$bca)) return(c(NA_real_, NA_real_))
+        return(ci_obj$bca[4:5])
+      }
+    }
+
+    for (i in 1:5) {
+      ci_val[i, ] <- get_ci(i)
+    }
   }
 
-  # -----------------------------------------
-  #  Tabla Summary
-  # -----------------------------------------
-  Summary <- data.frame(
-    estimate = round(c(relC, valC, w0.relC, w0.valC), nd),
-    lwr.ci   = round(c(ci_relC[1], ci_valC[1], ci_w0_relC[1], ci_w0_valC[1]), nd),
-    upr.ci   = round(c(ci_relC[2], ci_valC[2], ci_w0_relC[2], ci_w0_valC[2]), nd)
-  )
-  row.names(Summary) <- c("relC", "valC", "w0.relC", "w0.valC")
-
-  # -----------------------------------------
-  #  "If subtest deleted"
-  # -----------------------------------------
-  subtest_names <- colnames(data)
-  if (is.null(subtest_names)) subtest_names <- paste0("Subtest", seq_len(k))
-
-  if_subtest <- data.frame(
-    subtest = subtest_names,
-    relC = NA_real_,
-    valC = NA_real_,
+  # ---- 6. Assemble estimates dataframe ----
+  estimates <- data.frame(
+    level  = c("relC", "valC", "w0.relC", "w0.valC", "semC"),
+    n      = n,
+    coef   = round(point_est, nd),
+    se     = round(se_val, nd),
+    lwr.ci = round(ci_val[, 1], nd),
+    upr.ci = round(ci_val[, 2], nd),
     stringsAsFactors = FALSE
   )
 
-  if (k >= 2) {
-    for (j in seq_len(k)) {
-      idxj <- setdiff(seq_len(k), j)
+  # ---- 7. Subtest deleted ----
+  subtest_names <- colnames(data)
+  if (is.null(subtest_names)) subtest_names <- paste0("Subtest", seq_len(k))
 
-      data_j  <- data[, idxj, drop = FALSE]
-      rel_j   <- rel[idxj]
-      alpha_j <- alpha[idxj] / sum(alpha[idxj])
-      w_j     <- w[idxj] / sum(w[idxj])
+  subtest_deleted <- data.frame(
+    subtest = subtest_names,
+    relC = NA_real_,
+    valC = NA_real_,
+    semC = NA_real_,
+    stringsAsFactors = FALSE
+  )
 
-      SXj <- stats::cov(data_j, use = "pairwise.complete.obs")
-      STj <- SXj
-      diag(STj) <- rel_j * diag(SXj)
+  for (j in seq_len(k)) {
+    idx_j <- setdiff(seq_len(k), j)
+    data_j <- data[, idx_j, drop = FALSE]
+    rel_j <- rel[idx_j]
+    tw_j <- target.w[idx_j] / sum(target.w[idx_j])
+    ow_j <- observed.w[idx_j] / sum(observed.w[idx_j])
+    cw_j <- contrast.w[idx_j] / sum(contrast.w[idx_j])
 
-      res_j <- comp_rel_val(SXj, STj, alpha_j, w_j)
-
-      if_subtest$relC[j] <- round(res_j$reliability, nd)
-      if_subtest$valC[j] <- round(res_j$validity, nd)
-    }
+    res_j <- calc_metrics(data_j, rel_j, tw_j, ow_j, cw_j)
+    subtest_deleted$relC[j] <- round(res_j["relC"], nd)
+    subtest_deleted$valC[j] <- round(res_j["valC"], nd)
+    subtest_deleted$semC[j] <- round(res_j["semC"], nd)
   }
 
-  # -----------------------------------------
-  #  Final result
-  # -----------------------------------------
+  # ---- 8. Auxiliary matrices ----
+  SigmaX <- stats::cov(data)
+  SigmaT <- SigmaX
+  diag(SigmaT) <- rel * diag(SigmaX)
+
+  aux <- list(
+    SigmaX = round(SigmaX, nd),
+    SigmaT = round(SigmaT, nd)
+  )
+
+  # ---- 9. Final Output ----
   list(
-    Summary   = Summary,
-    SigmaX    = SigmaX,
-    SigmaT    = SigmaT,
-    if.subtest = if_subtest
+    estimates = estimates,
+    subtest.deleted = subtest_deleted,
+    auxiliary = aux
   )
 }

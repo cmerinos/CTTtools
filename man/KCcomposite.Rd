@@ -7,68 +7,61 @@
 KCcomposite(
   data,
   rel,
-  alpha = NULL,
-  w = NULL,
-  w0 = NULL,
-  ci = FALSE,
-  B = 1000,
+  target.w = NULL,
+  observed.w = NULL,
+  contrast.w = NULL,
+  ci = TRUE,
   conf.level = 0.95,
-  nd = 3,
-  seed = NULL
+  B = 1000,
+  type = c("perc", "bca"),
+  nd = 3
 )
 }
 \arguments{
 \item{data}{A numeric data frame or matrix, where each column is a subtest.}
 
-\item{rel}{A numeric vector of length \eqn{k} containing the reliability of each subtest.}
+\item{rel}{A numeric vector of length \eqn{k} containing the reliability of
+each subtest.}
 
-\item{alpha}{A numeric vector of target-composite weights (length \eqn{k}, sum = 1).
-If \code{NULL}, equal weights are used.}
+\item{target.w}{A numeric vector of target-composite weights (length \eqn{k}).
+They will be normalized to sum to 1. If \code{NULL}, equal weights are used.}
 
-\item{w}{A numeric vector of observed-composite weights (length \eqn{k}, sum = 1).
-If \code{NULL}, defaults to \code{alpha}.}
+\item{observed.w}{A numeric vector of observed-composite weights (length \eqn{k}).
+They will be normalized to sum to 1. If \code{NULL}, defaults to \code{target.w}.}
 
-\item{w0}{A numeric vector of contrast weights (length \eqn{k}, sum = 1).
-Defaults to equal weights \eqn{1/k}.}
+\item{contrast.w}{A numeric vector of contrast weights (length \eqn{k}).
+They will be normalized to sum to 1. Defaults to equal weights \eqn{1/k}.}
 
-\item{ci}{Logical. If \code{TRUE}, computes confidence intervals using nonparametric bootstrap.}
+\item{ci}{Logical. If \code{TRUE} (default), computes bootstrap confidence
+intervals and standard errors.}
 
-\item{B}{Number of bootstrap samples (if \code{ci = TRUE}). Default is 1000.}
+\item{conf.level}{Confidence level for the intervals. Defaults to 0.95.}
 
-\item{conf.level}{Confidence level for bootstrap intervals. Default is 0.95.}
+\item{B}{Number of bootstrap replications. Defaults to 1000.}
 
-\item{nd}{Number of digits for rounding output. Default is 3.}
+\item{type}{Type of bootstrap interval: \code{"perc"} (percentile) or
+\code{"bca"} (bias-corrected and accelerated). Defaults to \code{"perc"}.}
 
-\item{seed}{Optional random seed for reproducibility.}
+\item{nd}{Number of decimal places used to round the output. Defaults to 3.}
 }
 \value{
-A list with four elements:
-\describe{
-\item{\code{Summary}}{
-A 4x3 table with:
+A list with three elements:
 \itemize{
-\item \code{relC}: composite reliability
-\item \code{valC}: composite validity
-\item \code{w0.relC}: improvement in reliability over contrast weights
-\item \code{w0.valC}: improvement in validity over contrast weights
-}
-Each row includes estimate, lower CI, and upper CI.
-}
-
-\item{\code{SigmaX}}{Observed covariance matrix of subtests.}
-
-\item{\code{SigmaT}}{True-score covariance matrix derived from \code{rel} and \code{SigmaX}.}
-
-\item{\code{if.subtest}}{
-A table showing composite reliability and validity after deleting each subtest.
-}
+\item \code{estimates}: A data frame with columns \code{level},
+\code{n}, \code{coef}, \code{se}, \code{lwr.ci}, \code{upr.ci}.
+The levels are \code{relC}, \code{valC}, \code{w0.relC},
+\code{w0.valC}, and \code{semC}.
+\item \code{subtest.deleted}: A data frame showing the metrics
+(\code{relC}, \code{valC}, \code{semC}) after deleting each subtest.
+\item \code{auxiliary}: A list with the observed covariance matrix
+(\code{SigmaX}) and the true-score covariance matrix (\code{SigmaT}).
 }
 }
 \description{
-Computes the reliability and validity of a weighted composite score
-following the content-based model proposed by Kane and Case (2004).
-The method evaluates how well an observed weighted composite
-\eqn{X_c = \sum w_i X_i} approximates a \emph{target composite}
+Computes the reliability, validity, and standard error of measurement (SEM)
+of a weighted composite score following the content-based model proposed by
+Kane and Case (2004). The method evaluates how well an observed weighted
+composite \eqn{X_c = \sum w_i X_i} approximates a \emph{target composite}
 \eqn{T_c = \sum \alpha_i T_i}, where the target weights \eqn{\alpha_i}
 are defined a priori, and the observed weights \eqn{w_i} correspond to the
 composite actually used by the practitioner.
@@ -76,68 +69,67 @@ composite actually used by the practitioner.
 \details{
 Composite Reliability and Validity According to Kane & Case (2004)
 
-The method assumes a classical test theory model in which each observed score
-\eqn{X_i} decomposes as \eqn{X_i = T_i + e_i}, with uncorrelated errors.
-Given:
-\itemize{
-\item \eqn{\Sigma_X}: observed covariance matrix of the subtests
-\item \eqn{r_i}: reliability of subtest \eqn{i}
-\item \eqn{\Sigma_T}: true-score covariance matrix
-}
-
-the true-score covariance matrix is constructed as:
-
-\deqn{
-  \Sigma_T(i,i) = r_i\,\Sigma_X(i,i), \qquad
-  \Sigma_T(i,j) = \Sigma_X(i,j) \ (i \neq j)
-}
+The method assumes a classical test theory model in which each observed
+subtest score \eqn{X_i} decomposes as \eqn{X_i = T_i + e_i}, with
+uncorrelated errors. Given the observed covariance matrix \eqn{\Sigma_X}
+and the subtest reliabilities \eqn{r_i}, the true-score covariance matrix
+is constructed as:
+\deqn{\Sigma_T(i,i) = r_i\,\Sigma_X(i,i), \qquad \Sigma_T(i,j) = \Sigma_X(i,j) \ (i \neq j).}
 
 The reliability of the observed composite \eqn{X_c = \sum w_i X_i} is:
+\deqn{\text{Rel}(X_c) = \frac{w^\top \Sigma_T w}{w^\top \Sigma_X w}.}
 
-\deqn{
-  \text{Rel}(X_c) =
-  \frac{w^\top \Sigma_T w}{w^\top \Sigma_X w}
-}
+The validity of the composite (correlation with the target composite) is:
+\deqn{\rho_{T_c X_c} = \frac{\alpha^\top \Sigma_T w}{\sqrt{(\alpha^\top \Sigma_T \alpha)(w^\top \Sigma_X w)}}.}
 
-The \emph{validity of the composite} (correlation with the target composite) is:
+In addition, the function reports the \strong{Standard Error of Measurement (SEM)}
+for the composite, computed as \eqn{SEM = \sqrt{w^\top \Sigma_X w} \sqrt{1 - \text{Rel}(X_c)}}.
 
-\deqn{
-  \rho_{T_c X_c} =
-  \frac{\alpha^\top \Sigma_T w}
-       { \sqrt{
-         (\alpha^\top \Sigma_T \alpha)\;
-         (w^\top \Sigma_X w)
-       } }
-}
-
-A contrast set of weights \code{w0} is provided (default: equal weights), so
-the method also reports the improvement (difference) in composite reliability
-and validity when using the user-specified \code{w} instead of \code{w0}.
+A contrast set of weights \code{contrast.w} is provided (default: equal
+weights), so the method also reports the improvement (difference) in
+composite reliability and validity when using the user-specified
+\code{observed.w} instead of \code{contrast.w}.
 
 Finally, the function computes "subtest-deleted" versions of the composite,
-analogous to "alpha if item deleted": recomputing \eqn{\text{Rel}(X_c)}
-and \eqn{\rho_{T_c X_c}} after removing each subtest and renormalizing the weights.
+analogous to "alpha if item deleted": recomputing the metrics after removing
+each subtest and renormalizing the weights.
 }
 \examples{
-\dontrun{
+# Example: A test composed of 3 subtests (Verbal, Quantitative, Spatial).
+set.seed(123)
 data <- data.frame(
-  S1 = rnorm(200),
-  S2 = rnorm(200),
-  S3 = rnorm(200)
+  Verbal = rnorm(200),
+  Quant  = rnorm(200),
+  Spatial = rnorm(200)
+)
+# Creating correlations between subtests
+data$Quant <- data$Verbal * 0.5 + data$Quant * 0.86
+data$Spatial <- data$Verbal * 0.3 + data$Spatial * 0.95
+
+# Scenario: The test blueprint (target weights) requires 50\% Verbal,
+# 30\% Quantitative, and 20\% Spatial. However, the test form actually
+# used 40\% Verbal, 40\% Quantitative, and 20\% Spatial.
+res <- KCcomposite(
+  data = data,
+  rel = c(0.85, 0.78, 0.80),         # Subtest reliabilities
+  target.w = c(0.50, 0.30, 0.20),    # Theoretical blueprint weights
+  observed.w = c(0.40, 0.40, 0.20),  # Weights actually used
+  B = 500
 )
 
-KCcomposite(
-  data  = data,
-  rel   = c(.80, .75, .70),
-  alpha = c(.5, .3, .2),
-  w     = c(.6, .2, .2),
-  ci    = TRUE,
-  B     = 500
-)
-}
+# The 'estimates' table shows:
+# relC: reliability of the used composite
+# valC: validity of the used composite (vs the theoretical target)
+# w0.relC: How much reliability was lost/gained vs equal weights
+# w0.valC: How much validity was lost/gained vs equal weights
+# semC: Standard Error of Measurement of the composite
+print(res$estimates)
+
+# The 'subtest.deleted' table shows what happens if we drop a subtest
+print(res$subtest.deleted)
 
 }
 \references{
-Kane, M., & Case, S. M. (2004). The reliability and validity of weighted composite scores.
-\emph{Applied Measurement in Education, 17}(3), 221-240. \doi{10.1207/s15324818ame1703_1}
+Kane, M., & Case, S. M. (2004). The reliability and validity of weighted
+composite scores. \emph{Applied Measurement in Education, 17}(3), 221-240.
 }
