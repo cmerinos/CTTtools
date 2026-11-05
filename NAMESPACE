@@ -29,12 +29,15 @@ importFrom(lavaan,
   lavNames,
   lavaanify
 )
-importFrom(rlang,.data)
 importFrom(sirt,
   lsem.estimate,
   lsem.permutationTest
 )
 importFrom(stats,
   aggregate,
+  complete.cases,
+  cor,
+  quantile,
   reshape
 )
+importFrom(utils,globalVariables)

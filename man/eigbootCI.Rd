@@ -6,56 +6,113 @@
 \usage{
 eigbootCI(
   data,
-  n_iter = 500,
+  B = 1000,
   cor_type = c("pearson", "polychoric"),
-  ci_level = 0.95,
+  conf.level = 0.95,
   parallel = FALSE,
   n_cores = NULL,
   plot = TRUE,
-  seed = 123
+  nd = 3
 )
 }
 \arguments{
-\item{data}{Data frame or matrix of item responses
-(rows = subjects, columns = items).}
+\item{data}{A data frame or matrix of item responses (rows = subjects,
+columns = items).}
 
-\item{n_iter}{Integer. Number of bootstrap resamples. Default 500.}
+\item{B}{Integer. Number of bootstrap resamples. Defaults to 1000.}
 
-\item{cor_type}{Character. Either "pearson" or "polychoric".}
+\item{cor_type}{Character. Type of correlation matrix: \code{"pearson"}
+(default) or \code{"polychoric"}. Use \code{"polychoric"} for ordinal
+or Likert-type data.}
 
-\item{ci_level}{Numeric. Confidence level for percentile intervals.
-Default 0.95.}
+\item{conf.level}{Numeric. Confidence level for the percentile intervals.
+Defaults to 0.95.}
 
-\item{parallel}{Logical. If TRUE, runs the bootstrap in parallel.}
+\item{parallel}{Logical. If \code{TRUE}, runs the bootstrap in parallel
+using the \pkg{parallel} package. Defaults to \code{FALSE}.}
 
-\item{n_cores}{Integer or NULL. Number of cores when parallel = TRUE.
-Defaults to detectCores() - 1.}
+\item{n_cores}{Integer or \code{NULL}. Number of cores when
+\code{parallel = TRUE}. Defaults to \code{detectCores() - 1}.}
 
-\item{plot}{Logical. If TRUE (default), prints the scree plot.}
+\item{plot}{Logical. If \code{TRUE} (default), prints the scree plot.}
 
-\item{seed}{Integer. Random seed for reproducibility.}
+\item{nd}{Number of decimal places used to round the output. Defaults to 3.}
 }
 \value{
-Invisibly, an object of class "eig_boot": a data.frame with
-columns \code{component}, \code{eigenvalue}, \code{lower}, \code{upper}.
-Attributes: \code{boot_eigs}, \code{cor_type}, \code{n_iter},
-\code{ci_level}, and \code{plot} (a ggplot object that can be
-retrieved and re-rendered later).
+A list with two elements:
+\itemize{
+\item \code{estimates}: A data frame with columns \code{component},
+\code{eigenvalue}, \code{variance.explained}, \code{cumulative.variance},
+\code{lwr.ci}, and \code{upr.ci}.
+\item \code{plots}: A list containing the \code{ggplot2} scree plot object
+(if \code{plot = TRUE}).
+}
 }
 \description{
-Computes eigenvalues of a correlation matrix (Pearson or polychoric),
-builds percentile bootstrap confidence intervals for each eigenvalue, and
-optionally renders a scree plot with error bars. Intended as a quick
-dimensionality check for a set of questionnaire items.
-The procedure is a simple check for approximate unidimensionality
-(Humphris et al., 2018; Schoenmakers et al., 2026).
+Computes the eigenvalues of a correlation matrix (Pearson or polychoric),
+constructs percentile bootstrap confidence intervals for each eigenvalue,
+and optionally renders a scree plot with error bars. This serves as a
+robust diagnostic for assessing the dimensionality of a test or scale,
+which is a fundamental prerequisite for Classical Test Theory (CTT)
+coefficients like Cronbach's alpha or McDonald's omega.
+}
+\details{
+\strong{Interpretation for Dimensionality Assessment}:
+A scale is essentially unidimensional if the first eigenvalue is
+substantially larger than the rest, and the subsequent eigenvalues
+are small or indistinguishable from random noise.
+
+This function enhances the standard scree plot by:
+\itemize{
+\item Providing bootstrap confidence intervals. If the upper bound of
+the second eigenvalue's CI falls below 1.0, there is strong
+evidence of unidimensionality. If the CI widely crosses 1.0,
+the evidence for a distinct second factor is weak.
+\item Reporting the percentage of variance explained by each component.
+}
+
+The function automatically removes rows with missing values and issues a
+warning. For polychoric correlations, the \pkg{psych} package is required.
+}
+\examples{
+\donttest{
+set.seed(123)
+
+# --- Example 1: Unidimensional data (should have 1 dominant factor) ---
+n <- 300
+F <- rnorm(n)
+dat_uni <- data.frame(
+  X1 = 0.8 * F + rnorm(n, 0, 0.6),
+  X2 = 0.7 * F + rnorm(n, 0, 0.7),
+  X3 = 0.9 * F + rnorm(n, 0, 0.4),
+  X4 = 0.6 * F + rnorm(n, 0, 0.8)
+)
+res_uni <- eigbootCI(dat_uni, B = 200, plot = FALSE)
+print(res_uni$estimates)
+
+# The second eigenvalue's upper CI is below 1.0, confirming unidimensionality.
+
+# --- Example 2: Two-dimensional data (should have 2 factors) ---
+F1 <- rnorm(n); F2 <- rnorm(n)
+dat_bi <- data.frame(
+  X1 = 0.8 * F1 + rnorm(n, 0, 0.6),
+  X2 = 0.7 * F1 + rnorm(n, 0, 0.7),
+  X3 = 0.9 * F2 + rnorm(n, 0, 0.4),
+  X4 = 0.6 * F2 + rnorm(n, 0, 0.8)
+)
+res_bi <- eigbootCI(dat_bi, B = 200, plot = TRUE)
+# You can edit the returned plot:
+# res_bi$plots$scree + ggplot2::theme_classic()
+}
+
 }
 \references{
-Humphris G. M., Watson E., Sharpe M., Ozakinci G. (2018). Unidimensional scales
-for fears of cancer recurrence and their psychometric properties: The FCR4 and FCR7.
-\emph{Health and Quality of Life Outcomes, 16}(1), 30. \doi{10.1186/s12955-018-0850-x}
+Humphris G. M., Watson E., Sharpe M., Ozakinci G. (2018). Unidimensional
+scales for fears of cancer recurrence and their psychometric properties:
+The FCR4 and FCR7. \emph{Health and Quality of Life Outcomes, 16}(1), 30.
 
-Schoenmakers, M., Tijmstra, J., Vermunt, J. K., & Bolsinova, M. (2026). How Extreme
-Is It Anyways? An Empirical Investigation Into the Prevalence and Strength of Extreme
-Response Style. \emph{Educational and Psychological Measurement, 86}(6), 1101-1129. \doi{10.1177/00131644261435119}
+Schoenmakers, M., Tijmstra, J., Vermunt, J. K., & Bolsinova, M. (2026).
+How Extreme Is It Anyways? An Empirical Investigation Into the Prevalence
+and Strength of Extreme Response Style. \emph{Educational and Psychological
+Measurement, 86}(6), 1101-1129.
 }
