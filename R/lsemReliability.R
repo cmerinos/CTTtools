@@ -6,8 +6,7 @@ utils::globalVariables(c(
   "moderator", "value.plot", "ymin.plot", "ymax.plot", "metric"
 ))
 
-#' Local Structural Equation Modeling (LSEM) for Reliability and Standard
-#' Error of Measurement
+#' Local Structural Equation Modeling (LSEM) for Conditional Reliability
 #'
 #' @description
 #' Dynamically estimates composite reliability (McDonald's omega or Cronbach's
@@ -21,6 +20,18 @@ utils::globalVariables(c(
 #' significant.
 #'
 #' @details
+#' \strong{Why LSEM instead of Multi-Group CFA?}
+#' Traditionally, measurement invariance and conditional reliability across
+#' a continuous variable (e.g., age) are assessed by artificially categorizing
+#' the moderator into groups (e.g., "young" vs. "old") and running a
+#' Multi-Group Confirmatory Factor Analysis (MGCFA). This approach discards
+#' valuable information and often lacks statistical power. LSEM treats the
+#' moderator as a continuous variable, estimating a locally weighted CFA at
+#' each focal point using a Gaussian kernel. This allows the detection of
+#' non-linear trajectories (e.g., reliability dropping during adolescence
+#' and recovering in adulthood) without imposing a pre-specified functional
+#' form.
+#'
 #' The function proceeds in five analytical stages:
 #' \enumerate{
 #'   \item Parse the user-supplied lavaan syntax to identify the single latent
@@ -35,6 +46,12 @@ utils::globalVariables(c(
 #'   \item Return per-grid estimates, optionally accompanied by
 #'         permutation-based p-values.
 #' }
+#'
+#' \strong{Choosing the bandwidth (\code{h}).} The bandwidth controls the
+#' smoothness of the curves. A very small \code{h} produces noisy, erratic
+#' curves (high variance). A very large \code{h} may over-smooth and hide
+#' real local effects (high bias). The default \code{h = 1.1} is a reasonable
+#' starting point, but users are encouraged to perform a sensitivity analysis.
 #'
 #' \strong{Scale of the SEM.} The SEM returned by this function is defined on
 #' the \emph{observed composite} (raw sum score), not on the latent variable.
@@ -67,7 +84,7 @@ utils::globalVariables(c(
 #' from zero, and the plotting routine places them on a base-10 logarithmic
 #' axis.
 #'
-#'\strong{Delta-method standard errors.} Because reliability, SEM, SNR, and
+#' \strong{Delta-method standard errors.} Because reliability, SEM, SNR, and
 #' precision are non-linear functions of the local item-parameter estimates,
 #' their standard errors are obtained by the delta method. At each focal point
 #' of the moderator, define
@@ -97,7 +114,7 @@ utils::globalVariables(c(
 #' \deqn{\mathrm{Var}(\mathrm{Precision}) \;\approx\;
 #'       \frac{\mathrm{Var}(b)}{b^{4}}.}
 #' The corresponding standard errors are the square roots of these quantities
-#' and are reported as the \code{*.se} columns of \code{metrics.table}. They
+#' and are reported as the \code{*.se} columns of \code{estimates}. They
 #' should be interpreted as \emph{first-order approximations}: the local
 #' independence assumption ignores the covariance induced by the kernel
 #' weighting across grid points, so the SEs quantify within-grid uncertainty
@@ -109,7 +126,7 @@ utils::globalVariables(c(
 #'
 #' @param data A \code{data.frame} containing the CFA indicators and the
 #'   continuous moderator.
-#' @param model.sintax lavaan syntax for a single-factor model
+#' @param model.syntax lavaan syntax for a single-factor model
 #'   (e.g., \code{'F =~ x1 + x2 + x3'}).
 #' @param moderator Character string naming the continuous moderator variable.
 #' @param sampling.weights Optional numeric vector of sampling weights.
@@ -132,16 +149,20 @@ utils::globalVariables(c(
 #'   \code{significance = TRUE}. Default is 100.
 #' @param plot Logical. If \code{TRUE}, produces a faceted ggplot2 figure of the
 #'   conditional curves, with approximate \eqn{\pm 1} SE bands. SNR and
-#'   precision are plotted on a base-10 logarithmic axis.
+#'   precision are plotted on a base-10 logarithmic axis. Defaults to \code{FALSE}.
+#' @param nd Number of decimal places used to round the \code{estimates} output.
+#'   Defaults to 3.
 #'
 #' @return A list with the following elements:
 #' \describe{
-#'   \item{metrics.table}{A \code{data.frame} of local estimates per grid point.
+#'   \item{estimates}{A \code{data.frame} of local estimates per grid point.
 #'     Columns depend on \code{what}: reliability (\code{omega} or \code{alpha})
 #'     and/or \code{sem}, each with their \code{.se}, and the derived indices
 #'     \code{snr} / \code{snr.se} and \code{precision} / \code{precision.se}
 #'     as applicable.}
-#'   \item{permutation.table}{Only if \code{significance = TRUE}. A list with
+#'   \item{plots}{A list containing the \code{ggplot2} object \code{curves}
+#'     (if \code{plot = TRUE}). You can edit it (e.g., \code{res$plots$curves + ggplot2::theme_classic()}).}
+#'   \item{permutation}{Only if \code{significance = TRUE}. A list with
 #'     the global permutation-based p-values for each LSEM parameter.}
 #' }
 #'
@@ -154,17 +175,40 @@ utils::globalVariables(c(
 #' equation modeling (LSEM). \emph{Frontiers in Psychology, 7}, 1049.
 #'
 #' @examples
-#' \dontrun{
-#' data(sim.dated)
-#' out <- lsem.reliability(
-#'   data         = sim.dated,
-#'   model.sintax = "F =~ x1 + x2 + x3 + x4",
+#' \donttest{
+#' # --- Simulate data where reliability changes across age ---
+#' set.seed(123)
+#' n <- 500
+#' age <- runif(n, 18, 80)
+#'
+#' # Loadings decrease slightly with age (simulating cognitive decline)
+#' loadings <- 0.9 - 0.005 * (age - 18)
+#' F <- rnorm(n)
+#'
+#' dat <- data.frame(
+#'   age = age,
+#'   X1 = loadings * F + rnorm(n, 0, 0.8),
+#'   X2 = loadings * F + rnorm(n, 0, 0.8),
+#'   X3 = loadings * F + rnorm(n, 0, 0.8),
+#'   X4 = loadings * F + rnorm(n, 0, 0.8)
+#' )
+#'
+#' # Run LSEM (plot = TRUE returns the ggplot object)
+#' out <- lsemReliability(
+#'   data         = dat,
+#'   model.syntax = "F =~ X1 + X2 + X3 + X4",
 #'   moderator    = "age",
 #'   rho          = "omega",
 #'   what         = "both",
-#'   plot         = TRUE
+#'   plot         = TRUE,
+#'   nd           = 3
 #' )
-#' head(out$metrics.table)
+#'
+#' # View the table
+#' head(out$estimates)
+#'
+#' # Edit the plot (e.g., change theme)
+#' # out$plots$curves + ggplot2::theme_classic()
 #' }
 #'
 #' @importFrom sirt lsem.estimate lsem.permutationTest
@@ -173,17 +217,18 @@ utils::globalVariables(c(
 #'
 #' @export
 lsemReliability <- function(data,
-                             model.sintax,
-                             moderator,
-                             sampling.weights = NULL,
-                             grid             = NULL,
-                             h                = 1.1,
-                             estimator        = "ML",
-                             rho              = c("omega", "alpha"),
-                             what             = c("both", "rho", "sem"),
-                             significance     = FALSE,
-                             B                = 100,
-                             plot             = TRUE) {
+                            model.syntax,
+                            moderator,
+                            sampling.weights = NULL,
+                            grid             = NULL,
+                            h                = 1.1,
+                            estimator        = "ML",
+                            rho              = c("omega", "alpha"),
+                            what             = c("both", "rho", "sem"),
+                            significance     = FALSE,
+                            B                = 100,
+                            plot             = FALSE,
+                            nd               = 3) {
 
   # =========================================================================
   # Step 0. Argument validation
@@ -191,15 +236,22 @@ lsemReliability <- function(data,
   rho  <- match.arg(rho)
   what <- match.arg(what)
 
-  # Tolerance for the numerical guard on error variance b = sum(theta).
-  # Values of b below this threshold make 1/b and rho/(1-rho) numerically
-  # unstable and are reported as NA.
   b.tol <- 1e-8
+
+  if (!requireNamespace("lavaan", quietly = TRUE)) {
+    stop("Package 'lavaan' is required for LSEM.")
+  }
+  if (!requireNamespace("sirt", quietly = TRUE)) {
+    stop("Package 'sirt' is required for LSEM.")
+  }
+  if (plot && !requireNamespace("ggplot2", quietly = TRUE)) {
+    stop("Package 'ggplot2' is required when plot = TRUE.")
+  }
 
   # =========================================================================
   # Step 1. Parse the user-supplied lavaan syntax
   # =========================================================================
-  lav.parsed  <- lavaan::lavaanify(model.sintax, warn = FALSE)
+  lav.parsed  <- lavaan::lavaanify(model.syntax, warn = FALSE)
   items.cfa   <- lavaan::lavNames(lav.parsed, type = "ov.ind")
   factor.name <- unique(lav.parsed$lhs[lav.parsed$op == "=~"])
 
@@ -214,7 +266,7 @@ lsemReliability <- function(data,
     message("Respecifying syntax for a locally tau-equivalent solution ",
             "(loadings constrained to equality) to identify alpha...")
     tau.loadings <- paste0("a*", items.cfa, collapse = " + ")
-    model.sintax <- paste0(factor.name, " =~ ", tau.loadings)
+    model.syntax <- paste0(factor.name, " =~ ", tau.loadings)
   }
 
   # =========================================================================
@@ -232,7 +284,7 @@ lsemReliability <- function(data,
   message("Estimating the Local Structural Equation Model (LSEM) with sirt...")
   lsem.fit <- sirt::lsem.estimate(
     data             = data,
-    lavmodel         = model.sintax,
+    lavmodel         = model.syntax,
     moderator        = moderator,
     sampling_weights = sampling.weights,
     grid             = grid,
@@ -276,7 +328,6 @@ lsemReliability <- function(data,
   # =========================================================================
   # Step 6. Extract item loadings and residual variances
   # =========================================================================
-
   ## --- 6a. Loadings -------------------------------------------------------
   loading.patterns <- paste0(factor.name, "=~", items.cfa)
   loadings <- params[params$par %in% loading.patterns, , drop = FALSE]
@@ -337,33 +388,8 @@ lsemReliability <- function(data,
   )
 
   # =========================================================================
-  # Step 8. Compute local reliability, SEM, SNR, and precision with
-  #         delta-method standard errors
-  # -------------------------------------------------------------------------
-  # Notation (grid point implicit):
-  #     S = sum(lambda)                       Var(S)  ~= sum_lambda_se2
-  #     a = S^2 * Var_F          (true-score variance)
-  #     b = sum(theta)                        Var(b)  ~= sum_theta_se2
-  #
-  # Composite variance decomposition: Var(C) = a + b
-  #
-  # Reliability:                     rho = a / (a + b)
-  # Observed-score SEM:              SEM = sqrt(b)
-  # CTT signal-to-noise ratio:       SNR = a / b
-  # CTT precision:                   PREC = 1 / b  (= 1 / SEM^2)
-  #
-  # Delta-method variances (local independence assumed):
-  #     Var(a)      ~= 4 S^2 Var_F^2 Var(S) + S^4 Var(Var_F)
-  #     Var(rho)    ~= [b^2 Var(a) + a^2 Var(b)] / (a + b)^4
-  #     Var(SEM)    ~= Var(b) / (4 b)
-  #     Var(SNR)    ~= Var(a) / b^2  +  a^2 Var(b) / b^4
-  #     Var(PREC)   ~= Var(b) / b^4
-  #
-  # Numerical guards: when b < b.tol, the ratio-based indices SNR and PREC
-  # and their SEs are set to NA to avoid division by values indistinguishable
-  # from zero.
+  # Step 8. Compute local reliability, SEM, SNR, and precision
   # =========================================================================
-  # --- Elemental components by grid point ----------------------
   S        <- grid.results$sum_lambda
   var_F    <- grid.results$var_F
   var_F_se <- grid.results$var_F_se
@@ -372,34 +398,26 @@ lsemReliability <- function(data,
   var_b    <- grid.results$sum_theta_se2
 
   a <- (S^2) * var_F
-
-  # --- Variance of a Using the Delta Method --------------------------------------
   var_a <- 4 * (S^2) * (var_F^2) * var_S + (S^4) * (var_F_se^2)
 
-  ## --- Reliability -----------------------------------------------------
   rho.est <- a / (a + b)
   rho.se  <- sqrt((b^2 * var_a + a^2 * var_b) / (a + b)^4)
 
-  ## --- Observed-score SEM ---------------------------------------------
   sem.est <- sqrt(b)
   sem.se  <- sqrt(var_b) / (2 * sqrt(b))
 
-  ## --- CTT signal-to-noise ratio --------------------------------------
   snr.est <- a / b
   snr.se  <- sqrt((var_a / b^2) + (a^2 * var_b) / b^4)
 
-  ## --- CTT precision (1 / SEM^2) --------------------------------------
   precision.est <- 1 / b
   precision.se  <- sqrt(var_b) / b^2
 
-  # Numerical guard: NA-out ratio-based indices when b is effectively zero.
   bad <- b < b.tol
   snr.est[bad]       <- NA_real_
   snr.se[bad]        <- NA_real_
   precision.est[bad] <- NA_real_
   precision.se[bad]  <- NA_real_
 
-  # --- Assembling the final data frame of metrics -------------------------
   final.results <- data.frame(
     grid_index    = grid.results$grid_index,
     moderator     = grid.results$moderator,
@@ -415,12 +433,6 @@ lsemReliability <- function(data,
 
   # =========================================================================
   # Step 9. Filter output columns according to `what` and rename to public
-  #         labels.
-  # -------------------------------------------------------------------------
-  # Column bundling rule:
-  #   - if the reliability (rho) is requested  -> include rho + snr
-  #   - if the SEM is requested                -> include sem + precision
-  #   - `what = "both"` includes everything.
   # =========================================================================
   base.cols <- c("grid_index", "moderator")
   rho.cols  <- c("rho.est", "rho.se", "snr.est", "snr.se")
@@ -434,8 +446,6 @@ lsemReliability <- function(data,
   )
   final.results <- final.results[, final.columns, drop = FALSE]
 
-  # Public rename: reliability column adopts the requested label (omega or
-  # alpha); everything else keeps its semantic name.
   if ("rho.est" %in% colnames(final.results)) {
     colnames(final.results)[colnames(final.results) == "rho.est"] <- rho
     colnames(final.results)[colnames(final.results) == "rho.se"]  <- paste0(rho, ".se")
@@ -452,6 +462,10 @@ lsemReliability <- function(data,
     colnames(final.results)[colnames(final.results) == "precision.est"] <- "precision"
     colnames(final.results)[colnames(final.results) == "precision.se"]  <- "precision.se"
   }
+
+  # Apply rounding to the final table
+  numeric_cols <- setdiff(colnames(final.results), c("grid_index", "moderator"))
+  final.results[numeric_cols] <- lapply(final.results[numeric_cols], round, nd)
 
   # =========================================================================
   # Step 10. Optional permutation test
@@ -471,35 +485,15 @@ lsemReliability <- function(data,
     )
     perm.table <- lsem.perm$teststat
   }
+
   # =========================================================================
   # Step 11. Optional plotting
-  # -------------------------------------------------------------------------
-  # ggplot2 is listed in Suggests: it is only required when plot = TRUE. The
-  # aesthetic mappings use non-standard evaluation, so the column names
-  # involved are declared in utils::globalVariables() to satisfy R CMD check.
-  # SNR and precision are ratio-scale quantities that grow without bound as
-  # rho -> 1; they are drawn on a base-10 logarithmic axis to keep all panels
-  # readable across grid points. Reliability and SEM remain on their natural
-  # (linear) scales.
   # =========================================================================
+  plots <- NULL
   if (plot) {
-    if (!requireNamespace("ggplot2", quietly = TRUE)) {
-      stop("Package 'ggplot2' is required when plot = TRUE. ",
-           "Install it with install.packages('ggplot2'), ",
-           "or call lsemReliability(..., plot = FALSE).")
-    }
+    value.cols <- intersect(c(rho, "sem", "snr", "precision"), colnames(final.results))
+    se.cols    <- intersect(c(paste0(rho, ".se"), "sem.se", "snr.se", "precision.se"), colnames(final.results))
 
-    # --- Select the columns to be plotted ---------------------------------
-    value.cols <- intersect(
-      c(rho, "sem", "snr", "precision"),
-      colnames(final.results)
-    )
-    se.cols <- intersect(
-      c(paste0(rho, ".se"), "sem.se", "snr.se", "precision.se"),
-      colnames(final.results)
-    )
-
-    # --- Long format in base R (avoids tidyr::pivot_longer) --------------
     long.est <- reshape(
       final.results[, c("grid_index", "moderator", value.cols)],
       varying   = value.cols,
@@ -516,35 +510,20 @@ lsemReliability <- function(data,
       times     = se.cols,
       direction = "long"
     )
-    # `reshape` preserves the original column labels in `timevar`; we
-    # homogenize them with the metric names by stripping the ".se" suffix.
     long.se$metric <- sub("\\.se$", "", long.se$metric)
     long.se$id     <- NULL
 
-    plot.data <- merge(long.est, long.se,
-                       by = c("grid_index", "metric"), all.x = TRUE)
+    plot.data <- merge(long.est, long.se, by = c("grid_index", "metric"), all.x = TRUE)
 
-    # --- Safe log10 transform for SNR and precision -----------------------
     safe.log10 <- function(x) ifelse(x > 0, log10(x), NA_real_)
     is.log.metric <- plot.data$metric %in% c("snr", "precision")
-    plot.data$value.plot <- ifelse(is.log.metric,
-                                   safe.log10(plot.data$value),
-                                   plot.data$value)
-    plot.data$ymin.plot  <- ifelse(is.log.metric,
-                                   safe.log10(plot.data$value - plot.data$se),
-                                   plot.data$value - plot.data$se)
-    plot.data$ymax.plot  <- ifelse(is.log.metric,
-                                   safe.log10(plot.data$value + plot.data$se),
-                                   plot.data$value + plot.data$se)
+    plot.data$value.plot <- ifelse(is.log.metric, safe.log10(plot.data$value), plot.data$value)
+    plot.data$ymin.plot  <- ifelse(is.log.metric, safe.log10(plot.data$value - plot.data$se), plot.data$value - plot.data$se)
+    plot.data$ymax.plot  <- ifelse(is.log.metric, safe.log10(plot.data$value + plot.data$se), plot.data$value + plot.data$se)
 
-    # --- Stable panel ordering --------------------------------------------
     panel.levels <- c(rho, "sem", "snr", "precision")
-    plot.data$metric <- factor(
-      plot.data$metric,
-      levels = intersect(panel.levels, unique(plot.data$metric))
-    )
+    plot.data$metric <- factor(plot.data$metric, levels = intersect(panel.levels, unique(plot.data$metric)))
 
-    # --- Figure -----------------------------------------------------------
     p <- ggplot2::ggplot(
       plot.data,
       ggplot2::aes(x = moderator, y = value.plot)
@@ -557,29 +536,29 @@ lsemReliability <- function(data,
       ) +
       ggplot2::facet_wrap(~metric, scales = "free_y") +
       ggplot2::labs(
-        title    = paste0("Conditional LSEM Psychometric Analysis ",
-                          "(Metric: ", toupper(rho), ")"),
-        subtitle = paste0("Continuous evaluation across moderator: ",
-                          moderator, ". SNR and precision on log10 scale."),
+        title    = paste0("Conditional LSEM Psychometric Analysis (Metric: ", toupper(rho), ")"),
+        subtitle = paste0("Continuous evaluation across moderator: ", moderator, ". SNR and precision on log10 scale."),
         x        = paste("Moderator:", moderator),
         y        = "Estimated value (log10 for SNR / precision)"
       ) +
       ggplot2::theme_minimal()
 
     print(p)
+    plots <- list(curves = p)
   }
 
   # =========================================================================
   # Step 12. Assemble the returned object
   # =========================================================================
-  output <- list(metrics.table = final.results)
+  output <- list(estimates = final.results)
+  if (!is.null(plots)) output$plots <- plots
   if (significance) {
-    output$permutation.table <- list(
+    output$permutation <- list(
       note = paste0("Global permutation-based p-values for the variability ",
                     "of the individual LSEM parameters (loadings and variances)."),
       global.results = perm.table
     )
   }
 
-  return(output)
+  output
 }

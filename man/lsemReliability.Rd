@@ -2,12 +2,11 @@
 % Please edit documentation in R/lsemReliability.R
 \name{lsemReliability}
 \alias{lsemReliability}
-\title{Local Structural Equation Modeling (LSEM) for Reliability and Standard
-Error of Measurement}
+\title{Local Structural Equation Modeling (LSEM) for Conditional Reliability}
 \usage{
 lsemReliability(
   data,
-  model.sintax,
+  model.syntax,
   moderator,
   sampling.weights = NULL,
   grid = NULL,
@@ -17,14 +16,15 @@ lsemReliability(
   what = c("both", "rho", "sem"),
   significance = FALSE,
   B = 100,
-  plot = TRUE
+  plot = FALSE,
+  nd = 3
 )
 }
 \arguments{
 \item{data}{A \code{data.frame} containing the CFA indicators and the
 continuous moderator.}
 
-\item{model.sintax}{lavaan syntax for a single-factor model
+\item{model.syntax}{lavaan syntax for a single-factor model
 (e.g., \code{'F =~ x1 + x2 + x3'}).}
 
 \item{moderator}{Character string naming the continuous moderator variable.}
@@ -57,17 +57,22 @@ the local parameters.}
 
 \item{plot}{Logical. If \code{TRUE}, produces a faceted ggplot2 figure of the
 conditional curves, with approximate \eqn{\pm 1} SE bands. SNR and
-precision are plotted on a base-10 logarithmic axis.}
+precision are plotted on a base-10 logarithmic axis. Defaults to \code{FALSE}.}
+
+\item{nd}{Number of decimal places used to round the \code{estimates} output.
+Defaults to 3.}
 }
 \value{
 A list with the following elements:
 \describe{
-\item{metrics.table}{A \code{data.frame} of local estimates per grid point.
+\item{estimates}{A \code{data.frame} of local estimates per grid point.
 Columns depend on \code{what}: reliability (\code{omega} or \code{alpha})
 and/or \code{sem}, each with their \code{.se}, and the derived indices
 \code{snr} / \code{snr.se} and \code{precision} / \code{precision.se}
 as applicable.}
-\item{permutation.table}{Only if \code{significance = TRUE}. A list with
+\item{plots}{A list containing the \code{ggplot2} object \code{curves}
+(if \code{plot = TRUE}). You can edit it (e.g., \code{res$plots$curves + ggplot2::theme_classic()}).}
+\item{permutation}{Only if \code{significance = TRUE}. A list with
 the global permutation-based p-values for each LSEM parameter.}
 }
 }
@@ -83,6 +88,18 @@ parametric variation of the curves across the moderator is statistically
 significant.
 }
 \details{
+\strong{Why LSEM instead of Multi-Group CFA?}
+Traditionally, measurement invariance and conditional reliability across
+a continuous variable (e.g., age) are assessed by artificially categorizing
+the moderator into groups (e.g., "young" vs. "old") and running a
+Multi-Group Confirmatory Factor Analysis (MGCFA). This approach discards
+valuable information and often lacks statistical power. LSEM treats the
+moderator as a continuous variable, estimating a locally weighted CFA at
+each focal point using a Gaussian kernel. This allows the detection of
+non-linear trajectories (e.g., reliability dropping during adolescence
+and recovering in adulthood) without imposing a pre-specified functional
+form.
+
 The function proceeds in five analytical stages:
 \enumerate{
 \item Parse the user-supplied lavaan syntax to identify the single latent
@@ -97,6 +114,12 @@ into composite reliability, SEM, and two derived CTT indices.
 \item Return per-grid estimates, optionally accompanied by
 permutation-based p-values.
 }
+
+\strong{Choosing the bandwidth (\code{h}).} The bandwidth controls the
+smoothness of the curves. A very small \code{h} produces noisy, erratic
+curves (high variance). A very large \code{h} may over-smooth and hide
+real local effects (high bias). The default \code{h = 1.1} is a reasonable
+starting point, but users are encouraged to perform a sensitivity analysis.
 
 \strong{Scale of the SEM.} The SEM returned by this function is defined on
 the \emph{observed composite} (raw sum score), not on the latent variable.
@@ -159,7 +182,7 @@ delta-method variances used by the function are
 \deqn{\mathrm{Var}(\mathrm{Precision}) \;\approx\;
       \frac{\mathrm{Var}(b)}{b^{4}}.}
 The corresponding standard errors are the square roots of these quantities
-and are reported as the \code{*.se} columns of \code{metrics.table}. They
+and are reported as the \code{*.se} columns of \code{estimates}. They
 should be interpreted as \emph{first-order approximations}: the local
 independence assumption ignores the covariance induced by the kernel
 weighting across grid points, so the SEs quantify within-grid uncertainty
@@ -170,17 +193,40 @@ threshold \eqn{10^{-8}}), the ratio-based indices \code{snr} and
 \code{precision} and their standard errors are returned as \code{NA}.
 }
 \examples{
-\dontrun{
-data(sim.dated)
-out <- lsem.reliability(
-  data         = sim.dated,
-  model.sintax = "F =~ x1 + x2 + x3 + x4",
+\donttest{
+# --- Simulate data where reliability changes across age ---
+set.seed(123)
+n <- 500
+age <- runif(n, 18, 80)
+
+# Loadings decrease slightly with age (simulating cognitive decline)
+loadings <- 0.9 - 0.005 * (age - 18)
+F <- rnorm(n)
+
+dat <- data.frame(
+  age = age,
+  X1 = loadings * F + rnorm(n, 0, 0.8),
+  X2 = loadings * F + rnorm(n, 0, 0.8),
+  X3 = loadings * F + rnorm(n, 0, 0.8),
+  X4 = loadings * F + rnorm(n, 0, 0.8)
+)
+
+# Run LSEM (plot = TRUE returns the ggplot object)
+out <- lsemReliability(
+  data         = dat,
+  model.syntax = "F =~ X1 + X2 + X3 + X4",
   moderator    = "age",
   rho          = "omega",
   what         = "both",
-  plot         = TRUE
+  plot         = TRUE,
+  nd           = 3
 )
-head(out$metrics.table)
+
+# View the table
+head(out$estimates)
+
+# Edit the plot (e.g., change theme)
+# out$plots$curves + ggplot2::theme_classic()
 }
 
 }
