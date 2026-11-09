@@ -2,18 +2,26 @@ Package: CTTtools
 Type: Package
 Title: Extended Reliability and Score Analysis Under Classical Test Theory
 Version: 0.4.0
-Authors@R: c(
+Authors@R: 
     person(
       "Cesar", "Merino-Soto",
       email = "sikayax@yahoo.com.ar",
-      role = c("aut", "cre")
+      role = c("aut", "cre"),
+      comment = c(ORCID = "0000-0002-1407-8306")
     )
-  )
-Description: Provides methods that extend routine psychometric analyses mainly based on Classical Test Theory. The package implements reliability estimation under tau-equivalent, congeneric, stratified, composite, and transformed-score; bootstrap confidence intervals; reliability-comparison procedures; check of dimensionality eigenvalues using bootstrap confidence interval; score precision indices; true-score and  error-variance decomposition; change score  methods; reliability focused in Local  Structural Equation Modeling; and analyses of the practical consequences of measurement error for effect sizes and score interpretation. The package is intended to support psychometric and methodological research, test development, experimentation, and reporting beyond conventional point estimates of internal consistency.
+Description: Provides methods that extend routine psychometric analyses mainly based on Classical Test Theory. The package implements reliability estimation under tau-equivalent, congeneric, stratified, composite, and transformed scores; bootstrap confidence intervals; reliability-comparison procedures; dimensionality checks via bootstrapped eigenvalues; score precision indices; true-score and error-variance decomposition; change score methods; conditional reliability via Local Structural Equation Modeling (LSEM); and analyses of the practical consequences of measurement error for effect sizes and score interpretation. The package is intended to support psychometric and methodological research, test development, experimentation, and reporting beyond conventional point estimates of internal consistency.
 License: GPL (>= 3)
 Encoding: UTF-8
 LazyData: true
 Roxygen: list(markdown = TRUE)
+Depends: 
+    R (>= 3.5)
+Imports: 
+    boot,
+    lavaan,
+    sirt,
+    pbapply,
+    rlang
 Suggests: 
     testthat (>= 3.0.0),
     ggplot2,
@@ -21,13 +29,5 @@ Suggests:
     psych
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
-Imports: 
-    boot,
-    lavaan,
-    sirt,
-    pbapply,
-    rlang
-Depends: 
-    R (>= 3.5)
 URL: https://github.com/cmerinos/CTTtools
-BugReports: https://github.com/TUUSUARIO/CTTtools/issues
+BugReports: https://github.com/cmerinos/CTTtools/issues
