@@ -168,7 +168,19 @@ if (requireNamespace("lavaan", quietly = TRUE)) {
 Cronbach, L. J. (1951). Coefficient alpha and the internal structure of
 tests. \emph{Psychometrika, 16}(3), 297--334.
 
+Lucke, J. F. (2005b). The α and the ω of congeneric test theory: An
+extension of reliability and internal consistency to heterogeneous tests.
+\emph{Applied Psychological Measurement, 29}(1), 65-81.
+
 Raykov, T. (1997). Scale reliability, Cronbach's coefficient alpha,
 and violations of essential tau-equivalence with fixed congeneric
-components. \emph{Multivariate Behavioral Research, 32}(4), 329--353.
+components. \emph{Multivariate Behavioral Research, 32}(4), 329-353.
+
+Raykov, T., Anthony, J. C., & Menold, N. (2023). On the importance of
+coefficient alpha for measurement research: Loading equality is not necessary
+for alpha’s utility as a scale reliability index. \emph{Educational Psychological
+Measurement, 83}(4), 766-781.
+
+Robitzsch, A. (2026). A Note on Using Scale Sum Scores in Path Analysis.
+\emph{Psychology International, 8}(1), 8. \doi{10.3390/psycholint8010008}
 }
