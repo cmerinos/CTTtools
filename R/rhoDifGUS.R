@@ -30,9 +30,21 @@
 #' \strong{Item-Level Method:}
 #' The item-level method calculates the difference for each item
 #' (\eqn{D_j = X^{post}_j - X^{pre}_j}) and estimates the reliability of the
-#' sum of these differences using an internal-consistency lower bound (e.g.,
-#' Cronbach’s alpha, Guttman’s lambda-2, or the Gilmer–Feldt congeneric
-#' coefficient).
+#' sum of these differences using an internal-consistency lower bound.
+#'
+#' \strong{Available Estimators:}
+#' \itemize{
+#'   \item \code{"alpha"}: Cronbach's alpha, assuming essentially tau-equivalence.
+#'   \item \code{"lambda2"}: Guttman's lambda-2, a greater lower bound than alpha.
+#'   \item \code{"GF"}: The Gilmer-Feldt coefficient. This is a congeneric
+#'         estimator that assumes items measure the same construct but may
+#'         have different factor loadings. It is often a tighter lower bound
+#'         than alpha when items vary in difficulty or discrimination.
+#'   \item \code{"omegaHA"}: Hancock and An's (2020) closed-form omega. This
+#'         provides a congeneric estimate without requiring iterative factor
+#'         analysis (e.g., \pkg{lavaan}), making it computationally fast.
+#'         \strong{Note:} It requires at least 3 items.
+#' }
 #'
 #' As Gu et al. (2021) demonstrated via simulation, the item-level method
 #' generally yields less biased and more precise estimates than the traditional
@@ -41,18 +53,20 @@
 #' method assumes that measurement errors are independent across time, an
 #' assumption frequently violated in practice.
 #'
-#' \strong{Important caveat:} The reliability of difference scores is often
-#' substantially lower than the reliability of the individual test scores.
-#' A test with high cross-sectional reliability (e.g., 0.90) may still yield
-#' highly unreliable change scores. This function provides the tools to
-#' diagnose this phenomenon.
+#' \strong{The Difference Score Paradox:}
+#' A critical caveat must be noted. The reliability of difference scores is
+#' often substantially lower than the reliability of the individual test scores.
+#' A test with excellent cross-sectional reliability (e.g., alpha = 0.90) can
+#' yield highly unreliable change scores if the pre and post scores are highly
+#' correlated. This function exposes this phenomenon so that researchers do
+#' not mistakenly assume that a good test inherently measures change reliably.
 #'
 #' @param pre Data frame with pretest item scores (rows = persons, columns = items).
 #' @param post Data frame with posttest item scores (same dimensions and column order as \code{pre}).
 #' @param method Character. Either \code{"item"} for the item-level method (default)
 #'   or \code{"sum"} for the traditional total-score method.
 #' @param rel_estimator Character. Reliability estimator used as lower bound:
-#'   one of \code{"alpha"}, \code{"lambda2"}, \code{"lambda4"}, or \code{"GF"}.
+#'   one of \code{"alpha"}, \code{"lambda2"}, \code{"GF"}, or \code{"omegaHA"}.
 #' @param ci Logical. If \code{TRUE} (default), computes bootstrap confidence
 #'   intervals and standard errors.
 #' @param conf.level Numeric. Confidence level for bootstrap intervals (default = 0.95).
@@ -79,6 +93,10 @@
 #' Cronbach, L. J., & Furby, L. (1970). How we should measure "change": Or should we?
 #' \emph{Psychological Bulletin, 74}(1), 68--80.
 #'
+#' Hancock, G. R., & An, J. (2020). A closed-form alternative for estimating
+#' omega reliability under unidimensionality. \emph{Measurement: Interdisciplinary
+#' Research and Perspectives, 18}(1), 1--14.
+#'
 #' @examples
 #' \donttest{
 #' # Simulate toy data (5 items, 100 respondents)
@@ -104,7 +122,7 @@
 #' @export
 rhoDifGUS <- function(pre, post,
                       method = c("item", "sum"),
-                      rel_estimator = c("alpha", "lambda2", "lambda4", "GF"),
+                      rel_estimator = c("alpha", "lambda2", "GF", "omegaHA"),
                       ci = TRUE,
                       conf.level = 0.95,
                       B = 1000,
@@ -127,11 +145,15 @@ rhoDifGUS <- function(pre, post,
     stop("At least 2 items are required to estimate internal-consistency reliability.")
   }
 
-  # ---------- Missing Values Handling ----------
+  if (rel_estimator == "omegaHA" && nitems < 3L) {
+    stop("The 'omegaHA' estimator requires at least 3 items.")
+  }
+
+  # ---------- Missing values handling ----------
   # Remove cases with missing values in either pre or post to maintain paired data
-  cc_pre <- stats::complete.cases(pre)
+  cc_pre  <- stats::complete.cases(pre)
   cc_post <- stats::complete.cases(post)
-  cc <- cc_pre & cc_post
+  cc      <- cc_pre & cc_post
 
   if (any(!cc)) {
     warning(sum(!cc), " cases with missing values were removed.")
@@ -145,9 +167,6 @@ rhoDifGUS <- function(pre, post,
   if (ci && !requireNamespace("boot", quietly = TRUE)) {
     stop("Package 'boot' is required for confidence intervals.")
   }
-  if (rel_estimator %in% c("lambda2", "lambda4") && !requireNamespace("Lambda4", quietly = TRUE)) {
-    stop("Package 'Lambda4' is required for lambda2 and lambda4 estimators.")
-  }
 
   # ---------- Internal Helper Functions ----------
 
@@ -160,6 +179,17 @@ rhoDifGUS <- function(pre, post,
     var_total <- sum(S)
     if (var_total <= 0) return(NA_real_)
     (k / (k - 1)) * (1 - sum(diag(S)) / var_total)
+  }
+
+  # Guttman's lambda-2
+  .lambda2 <- function(x) {
+    x <- as.matrix(x)
+    k <- ncol(x)
+    if (k < 2L) return(NA_real_)
+    S <- stats::cov(x)
+    var_total <- sum(S)
+    if (var_total <= 0) return(NA_real_)
+    2 * (1 - sum(diag(S)) / var_total)
   }
 
   # Gilmer-Feldt coefficient
@@ -183,25 +213,38 @@ rhoDifGUS <- function(pre, post,
     (Q / (Q - W)) * (sum(nondiag) / total)
   }
 
+  # Hancock & An closed-form omega
+  .omegaHA <- function(x) {
+    x <- as.matrix(x)
+    S <- stats::cov(x)
+    k <- ncol(S)
+    if (k < 3L) return(NA_real_) # Requires at least 3 items
+
+    lambda <- rep(NA_real_, k)
+    for (i in seq_len(k)) {
+      others <- setdiff(seq_len(k), i)
+      pairs  <- utils::combn(others, 2L)
+      nums   <- S[i, pairs[1L, ]] * S[i, pairs[2L, ]]
+      dens   <- S[cbind(pairs[1L, ], pairs[2L, ])]
+      ns <- sum(nums); ds <- sum(dens)
+      if (!is.finite(ns) || !is.finite(ds) || ds <= 0 || ns < 0) {
+        return(NA_real_)
+      }
+      lambda[i] <- sqrt(ns / ds)
+    }
+    sum(lambda)^2 / sum(S)
+  }
+
   # Generic lower-bound estimator
   .rel_bound <- function(x, estimator) {
     x <- as.matrix(x)
     if (ncol(x) < 2L) return(NA_real_)
 
-    if (estimator == "alpha") {
-      return(.alpha(x))
-    }
-    if (estimator == "GF") {
-      return(.GFcoef(x))
-    }
-    if (estimator %in% c("lambda2", "lambda4")) {
-      g <- Lambda4::guttman(x, missing = "pairwise", standardize = FALSE)
-      if (estimator == "lambda2") {
-        return(as.numeric(g["Lambda2"]))
-      } else {
-        return(as.numeric(g["Lambda4"]))
-      }
-    }
+    if (estimator == "alpha")   return(.alpha(x))
+    if (estimator == "lambda2") return(.lambda2(x))
+    if (estimator == "GF")      return(.GFcoef(x))
+    if (estimator == "omegaHA") return(.omegaHA(x))
+
     stop("Unknown rel_estimator: ", estimator)
   }
 
@@ -238,7 +281,6 @@ rhoDifGUS <- function(pre, post,
   ci_val <- c(NA_real_, NA_real_)
 
   if (ci) {
-    # boot passes indices as the second argument
     boot_stat <- function(dummy, indices) {
       pre_boot  <- pre[indices, , drop = FALSE]
       post_boot <- post[indices, , drop = FALSE]
@@ -247,7 +289,6 @@ rhoDifGUS <- function(pre, post,
       }, error = function(e) NA_real_)
     }
 
-    # We pass a dummy vector as data, and subset pre/post internally
     bt <- boot::boot(data = seq_len(n), statistic = boot_stat, R = B)
 
     valid_t <- bt$t[!is.na(bt$t) & is.finite(bt$t)]
@@ -256,7 +297,6 @@ rhoDifGUS <- function(pre, post,
     }
 
     if (length(valid_t) >= 10) {
-      # Handle NAs for boot.ci
       if (anyNA(bt$t)) {
         bt$t[is.na(bt$t)] <- rho
       }

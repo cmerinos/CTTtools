@@ -8,7 +8,7 @@ rhoDifGUS(
   pre,
   post,
   method = c("item", "sum"),
-  rel_estimator = c("alpha", "lambda2", "lambda4", "GF"),
+  rel_estimator = c("alpha", "lambda2", "GF", "omegaHA"),
   ci = TRUE,
   conf.level = 0.95,
   B = 1000,
@@ -25,7 +25,7 @@ rhoDifGUS(
 or \code{"sum"} for the traditional total-score method.}
 
 \item{rel_estimator}{Character. Reliability estimator used as lower bound:
-one of \code{"alpha"}, \code{"lambda2"}, \code{"lambda4"}, or \code{"GF"}.}
+one of \code{"alpha"}, \code{"lambda2"}, \code{"GF"}, or \code{"omegaHA"}.}
 
 \item{ci}{Logical. If \code{TRUE} (default), computes bootstrap confidence
 intervals and standard errors.}
@@ -80,9 +80,21 @@ in place of the true reliabilities.
 \strong{Item-Level Method:}
 The item-level method calculates the difference for each item
 (\eqn{D_j = X^{post}_j - X^{pre}_j}) and estimates the reliability of the
-sum of these differences using an internal-consistency lower bound (e.g.,
-Cronbach’s alpha, Guttman’s lambda-2, or the Gilmer–Feldt congeneric
-coefficient).
+sum of these differences using an internal-consistency lower bound.
+
+\strong{Available Estimators:}
+\itemize{
+\item \code{"alpha"}: Cronbach's alpha, assuming essentially tau-equivalence.
+\item \code{"lambda2"}: Guttman's lambda-2, a greater lower bound than alpha.
+\item \code{"GF"}: The Gilmer-Feldt coefficient. This is a congeneric
+estimator that assumes items measure the same construct but may
+have different factor loadings. It is often a tighter lower bound
+than alpha when items vary in difficulty or discrimination.
+\item \code{"omegaHA"}: Hancock and An's (2020) closed-form omega. This
+provides a congeneric estimate without requiring iterative factor
+analysis (e.g., \pkg{lavaan}), making it computationally fast.
+\strong{Note:} It requires at least 3 items.
+}
 
 As Gu et al. (2021) demonstrated via simulation, the item-level method
 generally yields less biased and more precise estimates than the traditional
@@ -91,11 +103,13 @@ method when item errors are correlated across pre-post administrations
 method assumes that measurement errors are independent across time, an
 assumption frequently violated in practice.
 
-\strong{Important caveat:} The reliability of difference scores is often
-substantially lower than the reliability of the individual test scores.
-A test with high cross-sectional reliability (e.g., 0.90) may still yield
-highly unreliable change scores. This function provides the tools to
-diagnose this phenomenon.
+\strong{The Difference Score Paradox:}
+A critical caveat must be noted. The reliability of difference scores is
+often substantially lower than the reliability of the individual test scores.
+A test with excellent cross-sectional reliability (e.g., alpha = 0.90) can
+yield highly unreliable change scores if the pre and post scores are highly
+correlated. This function exposes this phenomenon so that researchers do
+not mistakenly assume that a good test inherently measures change reliably.
 }
 \examples{
 \donttest{
@@ -125,4 +139,8 @@ Behavioral Statistics, 46}(5), 592--610. \doi{10.3102/1076998620986948}
 
 Cronbach, L. J., & Furby, L. (1970). How we should measure "change": Or should we?
 \emph{Psychological Bulletin, 74}(1), 68--80.
+
+Hancock, G. R., & An, J. (2020). A closed-form alternative for estimating
+omega reliability under unidimensionality. \emph{Measurement: Interdisciplinary
+Research and Perspectives, 18}(1), 1--14.
 }
