@@ -1,4 +1,4 @@
-#' Qualls (Feldt-Raju) Congeneric Reliability for Mixed-Format Tests
+#' Qualls congeneric Reliability for Mixed-Format Tests
 #'
 #' @description
 #' Estimates the reliability of a total test score composed of multiple
@@ -113,10 +113,6 @@
 #' }
 #'
 #' @references
-#' Cho, E. (2016). Making reliability reliable: A systematic approach to
-#' reliability coefficients. \emph{Organizational Research Methods, 19}(4),
-#' 651-682.
-#'
 #' Feldt, L. S. (1969). A test of the hypothesis that Cronbach's alpha or
 #' Kuder-Richardson coefficient twenty is the same for two tests.
 #' \emph{Psychometrika, 34}(3), 363-373.

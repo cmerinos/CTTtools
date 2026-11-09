@@ -65,8 +65,8 @@
 #' Cho, E. (2021). Neither Cronbach's Alpha nor McDonald's Omega: A
 #' commentary on Sijtsma and Pfadt. \emph{Psychometrika, 86}(4), 877-886.
 #'
-#' Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis of
-#' existing simulations. \emph{Psychological Methods, 29}(2), 331-349.
+#'Cho, E. (2024). The accuracy of reliability coefficients: A reanalysis of existing
+#'simulations. Psychological Methods, 29(2), 331–349. https://doi.org/10.1037/met0000475
 #'
 #' @examples
 #' \donttest{
