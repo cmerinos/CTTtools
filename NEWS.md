@@ -7,6 +7,7 @@
 * Horst's Adjustment of Cronbach's Alpha / KR-20 for Dispersion of Item Difficulties, but like diagnostic tool.
 * Hancock & An's Closed-Form Omega, more Bootstrap Confidence Intervals
 * Add Raju's Beta coefficient
+* Reliability of Pre-Post Difference Scores with item-level method (Gu et al., 2021)
 
 # CTTtools 0.3.0
 

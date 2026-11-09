@@ -19,6 +19,7 @@ export(eigbootCI)
 export(lsemReliability)
 export(omegaHA)
 export(reliabwidth)
+export(rhoDifGUS)
 export(scorePrecision)
 export(trueScorePartition)
 importFrom(boot,
@@ -37,7 +38,9 @@ importFrom(stats,
   aggregate,
   complete.cases,
   cor,
+  cov,
   quantile,
-  reshape
+  reshape,
+  var
 )
 importFrom(utils,globalVariables)
