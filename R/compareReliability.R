@@ -6,12 +6,22 @@
 #' tests cannot be used. This function uses nonparametric case-resampling
 #' bootstrap to estimate the sampling distribution of either the raw difference
 #' (\code{coef1 - coef2}) or the ratio (\code{coef1 / coef2}), as well as the
-#' difference in standard error of measurement (SEM).
+#' difference in standard error of measurement (SEM). Optionally, it quantifies
+#' the bias introduced when correcting standardized effect sizes using an
+#' attenuated coefficient (e.g., alpha) instead of a more accurate one (e.g., omega).
 #'
 #' @param data A data frame or matrix of item responses (persons x items).
 #' @param coef1 Character string: \code{"GF"}, \code{"alpha"}, or \code{"omegaHA"}.
 #' @param coef2 Same options as \code{coef1}. Must differ from \code{coef1}.
 #' @param comparison \code{"dif"} (default) or \code{"ratio"}.
+#' @param r.sim Optional numeric value. A hypothetical true (population)
+#'   correlation between the latent factor and an external variable. Used to
+#'   quantify the impact of using \code{coef1} instead of \code{coef2} for
+#'   attenuation correction.
+#' @param d.sim Optional numeric value. A hypothetical true (population)
+#'   standardized mean difference (Cohen's d).
+#' @param b.sim Optional numeric value. A hypothetical true (population)
+#'   standardized regression coefficient.
 #' @param ci Logical. If \code{TRUE} (default), computes bootstrap CI, SE, p-value.
 #' @param conf.level Confidence level. Defaults to 0.95.
 #' @param B Number of bootstrap replications. Defaults to 1000.
@@ -44,21 +54,40 @@
 #' to better display cases where the normal interval extends into a region
 #' where the empirical distribution never goes.
 #'
+#' \strong{Impact of using an attenuated coefficient (Raykov, 1997):}
+#' When \code{r.sim}, \code{d.sim}, or \code{b.sim} are provided, the function
+#' computes the bias introduced when correcting for attenuation using
+#' \code{coef1} instead of \code{coef2}. The empirical inflation factor is
+#' \eqn{\sqrt{\text{Est}_2 / \text{Est}_1}}. If \code{coef1} is an attenuated
+#' coefficient (e.g., alpha) and \code{coef2} is a more accurate one (e.g., omega),
+#' this factor is greater than 1, meaning that the corrected effect will be
+#' artificially inflated. The \code{$impact} table reports the true effect,
+#' the effect obtained using \code{coef1}, the effect using \code{coef2}, and
+#' the absolute and percentage bias.
+#'
 #' @return A list with:
 #' \itemize{
 #'   \item \code{estimates}: data frame with the reliability comparison.
 #'   \item \code{precision}: data frame with the SEM comparison.
+#'   \item \code{impact}: (only if \code{r.sim}, \code{d.sim}, or \code{b.sim} is provided)
+#'         data frame with the effect size bias.
 #'   \item \code{bootstrap}: (only if \code{keep_boot = TRUE}) data frame
 #'         with the bootstrap replicates.
 #'   \item \code{plots}: (only if \code{plot_boot = TRUE}) a list with two
 #'         \code{ggplot} objects: \code{diff} (reliability) and \code{sem}.
 #' }
 #'
+#' @references
+#' Raykov, T. (1997). Scale reliability, Cronbach's coefficient alpha,
+#' and violations of essential tau-equivalence with fixed congeneric
+#' components. \emph{Multivariate Behavioral Research, 32}(4), 329--353.
+#'
 #' @export
 compareReliability <- function(data,
                                coef1 = c("GF", "alpha", "omegaHA"),
                                coef2,
                                comparison = c("dif", "ratio"),
+                               r.sim = NULL, d.sim = NULL, b.sim = NULL,
                                ci = TRUE,
                                conf.level = 0.95,
                                B = 1000,
@@ -75,12 +104,15 @@ compareReliability <- function(data,
   type <- match.arg(type)
 
   if (coef1 == coef2) stop("'coef1' and 'coef2' must be different.")
+
   data <- as.data.frame(data)
   if (ncol(data) < 2) stop("Data must have at least 2 items.")
 
   min_items <- 2L
   if ("omegaHA" %in% c(coef1, coef2)) min_items <- 3L
-  if (ncol(data) < min_items) stop("The selected coefficients require at least ", min_items, " items.")
+  if (ncol(data) < min_items) {
+    stop("The selected coefficient(s) require at least ", min_items, " items.")
+  }
 
   cc <- stats::complete.cases(data)
   if (any(!cc)) {
@@ -89,18 +121,19 @@ compareReliability <- function(data,
   }
   if (nrow(data) < 3) stop("Not enough complete cases (need at least 3).")
 
-  if (ci && !requireNamespace("boot", quietly = TRUE)) stop("Package 'boot' is required.")
-  if (plot_boot && !requireNamespace("ggplot2", quietly = TRUE)) {
-    stop("Package 'ggplot2' is required for plotting (plot_boot = TRUE).")
+  if (ci && !requireNamespace("boot", quietly = TRUE)) {
+    stop("Package 'boot' is required for confidence intervals.")
   }
 
   # ---- Internal coefficient functions ----
   calc_GF <- function(d) {
-    m <- stats::cov(as.matrix(d)); k <- nrow(m); total <- sum(m)
+    m <- stats::cov(as.matrix(d))
+    k <- nrow(m); total <- sum(m)
     nondiag <- rowSums(m) - diag(m)
     key_row <- m[order(nondiag)[k], ]
     max_nd  <- max(nondiag)
-    D <- ifelse(nondiag == max_nd, 1, (nondiag - key_row) / (max_nd - key_row))
+    D <- ifelse(nondiag == max_nd, 1,
+                (nondiag - key_row) / (max_nd - key_row))
     W <- sum(D^2); Q <- (sum(D))^2
     (Q / (Q - W)) * (sum(nondiag) / total)
   }
@@ -136,6 +169,7 @@ compareReliability <- function(data,
     stats::sd(rowSums(as.matrix(d))) * sqrt(1 - rel)
   }
 
+  # ---- CI extraction ----
   get_ci <- function(bt, idx, conf.level, type, point_est) {
     vals <- bt$t[, idx]; valid <- !is.na(vals) & is.finite(vals)
     if (sum(valid) < 10) return(c(NA_real_, NA_real_))
@@ -167,14 +201,55 @@ compareReliability <- function(data,
     if (is.null(nullVal)) nullVal <- 1
   }
 
-  if (!ci) {
-    estimates <- data.frame(Coef1 = coef1, Est1 = round(est1, nd), Coef2 = coef2, Est2 = round(est2, nd),
-                            Comparison = comp_label, Point.Est = round(point_est, nd), null.val = nullVal)
-    precision <- data.frame(SEM1 = round(sem1, nd), SEM2 = round(sem2, nd), SEM.diff = round(sem_diff, nd))
-    return(list(estimates = estimates, precision = precision))
+  # =========================================================================
+  # NEW: Effect Size Impact Block
+  # =========================================================================
+  impact <- NULL
+  if (!is.null(r.sim) || !is.null(d.sim) || !is.null(b.sim)) {
+    # Empirical inflation factor based on sample estimates.
+    # If est2 (e.g., omega) > est1 (e.g., alpha), the factor is > 1.
+    ratio_impact <- sqrt(est2 / est1)
+
+    impact_list <- list()
+
+    make_impact <- function(effect, label) {
+      data.frame(
+        effect.type     = label,
+        true.value      = round(effect, nd),
+        effect.est1     = round(effect * ratio_impact, nd),
+        effect.est2     = round(effect, nd),
+        bias            = round(effect * (ratio_impact - 1), nd),
+        bias.percent    = round(100 * (ratio_impact - 1), nd),
+        stringsAsFactors = FALSE
+      )
+    }
+
+    if (!is.null(r.sim)) impact_list$r <- make_impact(r.sim, "Correlation (r)")
+    if (!is.null(d.sim)) impact_list$d <- make_impact(d.sim, "Cohen's d")
+    if (!is.null(b.sim)) impact_list$b <- make_impact(b.sim, "Std. Regression (beta)")
+
+    if (length(impact_list) > 0) {
+      impact <- do.call(rbind, impact_list)
+      rownames(impact) <- NULL
+    }
   }
 
   # ---- Bootstrap ----
+  if (!ci) {
+    estimates <- data.frame(
+      Coef1 = coef1, Est1 = round(est1, nd),
+      Coef2 = coef2, Est2 = round(est2, nd),
+      Comparison = comp_label, Point.Est = round(point_est, nd),
+      null.val = nullVal, stringsAsFactors = FALSE)
+    precision <- data.frame(
+      SEM1 = round(sem1, nd), SEM2 = round(sem2, nd),
+      SEM.diff = round(sem_diff, nd), stringsAsFactors = FALSE)
+
+    out <- list(estimates = estimates, precision = precision)
+    if (!is.null(impact)) out$impact <- impact
+    return(out)
+  }
+
   boot_stat <- function(d, indices) {
     d_boot <- d[indices, , drop = FALSE]
     v1 <- get_coef(d_boot, coef1); v2 <- get_coef(d_boot, coef2)
@@ -252,9 +327,12 @@ compareReliability <- function(data,
   # ---- ggplot2 Diagnostic Plots ----
   plot_list <- NULL
   if (plot_boot) {
+    if (!requireNamespace("ggplot2", quietly = TRUE)) {
+      stop("Package 'ggplot2' is required for plotting (plot_boot = TRUE).")
+    }
+
     df_boot <- data.frame(rel = bt$t[valid_rel, 1], sem = bt$t[valid_sem, 2])
 
-    # Plot 1: Reliability Difference/Ratio
     p1 <- ggplot2::ggplot(df_boot, ggplot2::aes(x = rel)) +
       ggplot2::geom_histogram(ggplot2::aes(y = ggplot2::after_stat(density)),
                               bins = 30, fill = "grey85", colour = "grey50") +
@@ -266,13 +344,12 @@ compareReliability <- function(data,
         x = if (comparison == "dif") "Difference in reliability" else "Ratio of reliabilities",
         y = "Density"
       ) +
-      ggplot2::theme_classic()
+      ggplot2::theme_minimal()
 
     if (!is.na(ci_rel[1]) && !is.na(ci_rel[2])) {
       p1 <- p1 + ggplot2::geom_vline(xintercept = ci_rel, colour = "darkgreen", linetype = "dashed", linewidth = 1)
     }
 
-    # Plot 2: SEM Difference
     p2 <- ggplot2::ggplot(df_boot, ggplot2::aes(x = sem)) +
       ggplot2::geom_histogram(ggplot2::aes(y = ggplot2::after_stat(density)),
                               bins = 30, fill = "grey85", colour = "grey50") +
@@ -284,7 +361,7 @@ compareReliability <- function(data,
         x = expression(SEM[1] - SEM[2]),
         y = "Density"
       ) +
-      ggplot2::theme_classic()
+      ggplot2::theme_minimal()
 
     if (!is.na(ci_sem[1]) && !is.na(ci_sem[2])) {
       p2 <- p2 + ggplot2::geom_vline(xintercept = ci_sem, colour = "darkgreen", linetype = "dashed", linewidth = 1)
@@ -297,6 +374,7 @@ compareReliability <- function(data,
 
   # ---- Output ----
   out <- list(estimates = estimates, precision = precision)
+  if (!is.null(impact)) out$impact <- impact
   if (keep_boot) out$bootstrap <- boot_df
   if (plot_boot) out$plots <- plot_list
   out

@@ -9,6 +9,9 @@ compareReliability(
   coef1 = c("GF", "alpha", "omegaHA"),
   coef2,
   comparison = c("dif", "ratio"),
+  r.sim = NULL,
+  d.sim = NULL,
+  b.sim = NULL,
   ci = TRUE,
   conf.level = 0.95,
   B = 1000,
@@ -27,6 +30,17 @@ compareReliability(
 \item{coef2}{Same options as \code{coef1}. Must differ from \code{coef1}.}
 
 \item{comparison}{\code{"dif"} (default) or \code{"ratio"}.}
+
+\item{r.sim}{Optional numeric value. A hypothetical true (population)
+correlation between the latent factor and an external variable. Used to
+quantify the impact of using \code{coef1} instead of \code{coef2} for
+attenuation correction.}
+
+\item{d.sim}{Optional numeric value. A hypothetical true (population)
+standardized mean difference (Cohen's d).}
+
+\item{b.sim}{Optional numeric value. A hypothetical true (population)
+standardized regression coefficient.}
 
 \item{ci}{Logical. If \code{TRUE} (default), computes bootstrap CI, SE, p-value.}
 
@@ -54,6 +68,8 @@ A list with:
 \itemize{
 \item \code{estimates}: data frame with the reliability comparison.
 \item \code{precision}: data frame with the SEM comparison.
+\item \code{impact}: (only if \code{r.sim}, \code{d.sim}, or \code{b.sim} is provided)
+data frame with the effect size bias.
 \item \code{bootstrap}: (only if \code{keep_boot = TRUE}) data frame
 with the bootstrap replicates.
 \item \code{plots}: (only if \code{plot_boot = TRUE}) a list with two
@@ -66,7 +82,9 @@ on the exact same sample. Because the coefficients are dependent, classical
 tests cannot be used. This function uses nonparametric case-resampling
 bootstrap to estimate the sampling distribution of either the raw difference
 (\code{coef1 - coef2}) or the ratio (\code{coef1 / coef2}), as well as the
-difference in standard error of measurement (SEM).
+difference in standard error of measurement (SEM). Optionally, it quantifies
+the bias introduced when correcting standardized effect sizes using an
+attenuated coefficient (e.g., alpha) instead of a more accurate one (e.g., omega).
 }
 \details{
 \strong{Choosing \code{type}}:
@@ -85,4 +103,20 @@ function returns \code{ggplot2} objects in the \code{$plots} element. This
 allows the user to edit them (e.g., adjust the x-axis limits, change colors)
 to better display cases where the normal interval extends into a region
 where the empirical distribution never goes.
+
+\strong{Impact of using an attenuated coefficient (Raykov, 1997):}
+When \code{r.sim}, \code{d.sim}, or \code{b.sim} are provided, the function
+computes the bias introduced when correcting for attenuation using
+\code{coef1} instead of \code{coef2}. The empirical inflation factor is
+\eqn{\sqrt{\text{Est}_2 / \text{Est}_1}}. If \code{coef1} is an attenuated
+coefficient (e.g., alpha) and \code{coef2} is a more accurate one (e.g., omega),
+this factor is greater than 1, meaning that the corrected effect will be
+artificially inflated. The \code{$impact} table reports the true effect,
+the effect obtained using \code{coef1}, the effect using \code{coef2}, and
+the absolute and percentage bias.
+}
+\references{
+Raykov, T. (1997). Scale reliability, Cronbach's coefficient alpha,
+and violations of essential tau-equivalence with fixed congeneric
+components. \emph{Multivariate Behavioral Research, 32}(4), 329--353.
 }

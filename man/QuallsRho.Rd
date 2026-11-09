@@ -2,7 +2,7 @@
 % Please edit documentation in R/QuallsRho.R
 \name{QuallsRho}
 \alias{QuallsRho}
-\title{Qualls (Feldt-Raju) Congeneric Reliability for Mixed-Format Tests}
+\title{Qualls congeneric Reliability for Mixed-Format Tests}
 \usage{
 QuallsRho(
   data,
@@ -196,10 +196,6 @@ out4$cov.parts$by.group$Female
 
 }
 \references{
-Cho, E. (2016). Making reliability reliable: A systematic approach to
-reliability coefficients. \emph{Organizational Research Methods, 19}(4),
-651-682.
-
 Feldt, L. S. (1969). A test of the hypothesis that Cronbach's alpha or
 Kuder-Richardson coefficient twenty is the same for two tests.
 \emph{Psychometrika, 34}(3), 363-373.
