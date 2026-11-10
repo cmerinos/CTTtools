@@ -46,7 +46,7 @@
 #' coefficients extend this logic to \eqn{k} parts. If the subscales are
 #' essentially tau-equivalent, stratified alpha is the appropriate choice.
 #' If the subscales are congeneric (differing in true score variances),
-#' \code{\link{GilmerFeldtStrat}} is preferred because alpha is negatively
+#' stratified Gilmer-Feldt coefficient is preferred because alpha is negatively
 #' biased in that case.
 #'
 #' Rows with any missing values are removed before estimation; a warning

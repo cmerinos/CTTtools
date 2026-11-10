@@ -19,9 +19,7 @@ Depends:
 Imports: 
     boot,
     lavaan,
-    sirt,
-    pbapply,
-    rlang
+    sirt
 Suggests: 
     testthat (>= 3.0.0),
     ggplot2,

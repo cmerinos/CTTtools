@@ -1,3 +1,6 @@
+# En compareReliability.R y eigbootCI.R
+utils::globalVariables(c("rel", "sem", "density", "component", "eigenvalue", "lwr.ci", "upr.ci"))
+
 #' Bootstrap Comparison of Two Reliability Coefficients (Dependent Samples)
 #'
 #' @description
