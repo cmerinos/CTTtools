@@ -8,6 +8,7 @@ output: github_document
 
 <!-- badges: start -->
 
+[![R-CMD-check](https://github.com/cmerinos/CTTtools/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/cmerinos/CTTtools/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
 CTTtools provides methods that extend routine psychometric analyses based primarily on Classical Test Theory (CTT) and related measurement models. The package integrates procedures for reliability estimation, dimensionality assessment, score precision evaluation, score interpretation, conditional reliability analysis, composite-score evaluation, transformed-score reliability, and assessment of the practical consequences of measurement error.
