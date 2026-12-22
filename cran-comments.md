@@ -2,32 +2,25 @@
 
 This is the first submission of CTTtools to CRAN.
 
-CTTtools provides methods for extending psychometric analyses
-based primarily on Classical Test Theory and related measurement
-models. The package includes procedures for reliability estimation,
-reliability comparison, measurement precision, score interpretation,
-quick dimensionality assessment, and evaluation of the consequences of
-measurement error.
-
 ## R CMD check results
 
-Local checks were performed on Windows using:
-
-R CMD check --as-cran
-
-Results:
+Local Windows check using R CMD check --as-cran:
 
 0 errors | 0 warnings | 0 notes
 
+GitHub Actions checks completed successfully on:
+
+* Windows (R release)
+* macOS (R release)
+* Ubuntu (R release)
+* Ubuntu (R development)
+* Ubuntu (R old release)
+
+All five GitHub Actions jobs completed successfully.
+
 ## Additional information
 
-This is a new package submission.
-
-The package includes a synthetic dataset for reproducible examples
+The package includes synthetic data for reproducible examples
 and demonstrations.
 
-All examples and tests completed successfully during the local
-R CMD check.
-
-No previous versions of CTTtools have been submitted to CRAN.
-  
+This is the first CRAN submission of CTTtools.
