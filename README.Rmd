@@ -9,6 +9,7 @@ output: github_document
 <!-- badges: start -->
 
 [![R-CMD-check](https://github.com/cmerinos/CTTtools/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/cmerinos/CTTtools/actions/workflows/R-CMD-check.yaml)
+
 <!-- badges: end -->
 
 CTTtools provides methods that extend routine psychometric analyses based primarily on Classical Test Theory (CTT) and related measurement models. The package integrates procedures for reliability estimation, dimensionality assessment, score precision evaluation, score interpretation, conditional reliability analysis, composite-score evaluation, transformed-score reliability, and assessment of the practical consequences of measurement error.
@@ -88,9 +89,10 @@ Classical and congeneric reliability estimation:
 
 Reliability estimation for multidimensional and stratified tests:
 
-- GilmerFeldtciStrat()
+- StratifiedGF()
+- StratifiedAlpha()
 
-### Dimensionality Assessment
+### Approximate Dimensionality Assessment
 
 Bootstrap inference for eigenvalues for quick check of dimensionality:
 
@@ -101,7 +103,8 @@ Bootstrap inference for eigenvalues for quick check of dimensionality:
 Evaluation of the impact of reliability estimation choices:
 
 - alphaOmegaDiscrep()
-- compGFalpha()
+- compareReliability()
+- MOVERcompare()
 
 ### Composite and Transformed Scores
 
@@ -110,19 +113,15 @@ Reliability and validity of derived scores:
 - KCcomposite()
 - GalphaScaled()
 
-### Score Precision
+### Score Precision and Interpretation
 
-Functions for translating reliability into practically interpretable quantities:
+Functions for translating reliability into practically interpretable quantities and score distinguishability:
 
 - scorePrecision()
 - reliabwidth()
 - trueScorePartition()
-
-### Score Interpretation
-
-Analysis of score distinguishability:
-
 - PDTSctt()
+
 
 ### Change Scores
 
