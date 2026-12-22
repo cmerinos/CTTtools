@@ -71,8 +71,7 @@ utils::globalVariables(c(
 #'         \eqn{\mathrm{SNR}(m) = \sigma^2_T(m)/\sigma^2_E(m)
 #'         = \rho(m)/[1-\rho(m)] = a(m)/b(m)}, a scale-free index of how many
 #'         units of true-score variance the scale carries per unit of error
-#'         variance at each focal point. Unlike SEM, SNR is expressed on a
-#'         ratio scale and is best inspected on a logarithmic axis.
+#'         variance at each focal point. SNR is expressed on a ratio scale.
 #'   \item The \emph{CTT precision}, \eqn{1/\mathrm{SEM}^2(m) = 1/b(m)},
 #'         the reciprocal of the squared standard error of measurement. It is
 #'         the natural CTT analog of test information in IRT (which lives on
@@ -81,8 +80,28 @@ utils::globalVariables(c(
 #' }
 #' Both indices are unbounded as \eqn{\rho(m) \to 1}; the function returns
 #' \code{NA} whenever the local error variance is numerically indistinguishable
-#' from zero, and the plotting routine places them on a base-10 logarithmic
-#' axis.
+#' from zero.
+#'
+#' \strong{Interpretation and limitations of reported standard errors.}
+#' The standard errors in the \code{estimates} table apply specifically to
+#' the four \emph{derived conditional score indices} at each moderator
+#' focal point: \code{omega.se} or \code{alpha.se} for model-based composite
+#' reliability, \code{sem.se} for the standard error of measurement,
+#' \code{snr.se} for the signal-to-noise ratio, and
+#' \code{precision.se} for reciprocal error variance. They are not the
+#' standard errors of individual factor loadings, residual variances, or
+#' moderator effects, nor do they quantify uncertainty in differences
+#' between grid points. They are first-order diagonal delta-method
+#' approximations computed separately at each focal point from marginal
+#' standard errors of local CFA parameters. Cross-parameter estimation
+#' covariances are omitted; hence their accuracy is not established by
+#' model convergence alone. Kernel weighting reuses observations across
+#' focal points, so the local estimates are not independent across the grid.
+#'
+#' When \code{rho = "alpha"}, the returned reliability is derived from a
+#' locally tau-equivalent CFA with equal loadings. It is not necessarily
+#' identical to coefficient alpha computed directly from the local
+#' observed item covariance matrix.
 #'
 #' \strong{Delta-method standard errors.} Because reliability, SEM, SNR, and
 #' precision are non-linear functions of the local item-parameter estimates,
@@ -133,6 +152,8 @@ utils::globalVariables(c(
 #'   Default is \code{NULL}.
 #' @param grid Numeric vector of focal points of the moderator. If \code{NULL},
 #'   15 equally spaced points between the observed minimum and maximum are used.
+#'   Points must be distinct, finite, and within the observed moderator range.
+#'   Observations must be complete on the indicators and moderator.
 #' @param h Bandwidth for the Gaussian kernel. Default is 1.1.
 #' @param estimator lavaan estimator (e.g., \code{"ML"}, \code{"MLR"}).
 #'   Default is \code{"ML"}.
@@ -147,9 +168,13 @@ utils::globalVariables(c(
 #'   the local parameters.
 #' @param B Integer. Number of permutation replications when
 #'   \code{significance = TRUE}. Default is 100.
-#' @param plot Logical. If \code{TRUE}, produces a faceted ggplot2 figure of the
-#'   conditional curves, with approximate \eqn{\pm 1} SE bands. SNR and
-#'   precision are plotted on a base-10 logarithmic axis. Defaults to \code{FALSE}.
+#' @param plot Logical. If TRUE, produces a faceted ggplot2 figure of the
+#'   conditional curves, with approximate +/- 1 SE error bars.
+#'   All metrics are displayed in their original units. Defaults to FALSE.
+#' @param plot.metrics Character vector of metrics to plot: \code{"omega"},
+#'   \code{"alpha"}, \code{"sem"}, \code{"snr"}, or \code{"precision"}.
+#'   If \code{NULL}, all metrics selected by \code{what} are plotted.
+#'   Requested metrics must be available under \code{rho} and \code{what}.
 #' @param nd Number of decimal places used to round the \code{estimates} output.
 #'   Defaults to 3.
 #'
@@ -201,6 +226,7 @@ utils::globalVariables(c(
 #'   rho          = "omega",
 #'   what         = "both",
 #'   plot         = TRUE,
+#'   plot.metrics = c("omega", "sem"),
 #'   nd           = 3
 #' )
 #'
@@ -228,6 +254,7 @@ lsemReliability <- function(data,
                             significance     = FALSE,
                             B                = 100,
                             plot             = FALSE,
+                            plot.metrics     = NULL,
                             nd               = 3) {
 
   # =========================================================================
@@ -255,7 +282,7 @@ lsemReliability <- function(data,
   items.cfa   <- lavaan::lavNames(lav.parsed, type = "ov.ind")
   factor.name <- unique(lav.parsed$lhs[lav.parsed$op == "=~"])
 
-  if (length(factor.name) > 1L) {
+  if (length(factor.name) != 1L) {
     stop("This function currently supports single-factor latent models only.")
   }
 
@@ -272,10 +299,37 @@ lsemReliability <- function(data,
   # =========================================================================
   # Step 3. Define the focal grid of the moderator
   # =========================================================================
+  if (!is.data.frame(data)) stop("data must be a data.frame.")
+  if (!is.character(moderator) || length(moderator) != 1L ||
+      is.na(moderator) || !moderator %in% names(data)) {
+    stop("moderator must name a column of data.")
+  }
+  required.cols <- unique(c(items.cfa, moderator))
+  if (!all(required.cols %in% names(data))) {
+    stop("The model indicators must all be present in data.")
+  }
+  if (anyNA(data[, required.cols, drop = FALSE])) {
+    stop("Missing values in indicators or moderator. Provide complete data.")
+  }
+  x <- data[[moderator]]
+  if (!is.numeric(x) || any(!is.finite(x)) ||
+      length(unique(x)) < 2L) {
+    stop("The moderator must be numeric, finite, and variable.")
+  }
+  user.grid <- !is.null(grid)
   if (is.null(grid)) {
-    grid <- seq(min(data[[moderator]], na.rm = TRUE),
-                max(data[[moderator]], na.rm = TRUE),
-                length.out = 15)
+    grid <- seq(min(x), max(x), length.out = 15L)
+  }
+  if (!is.numeric(grid) || length(grid) < 2L ||
+      any(!is.finite(grid)) || anyDuplicated(grid)) {
+    stop("grid must contain at least two distinct finite numeric values.")
+  }
+  if (any(grid < min(x) | grid > max(x))) {
+    stop("grid values must lie within the observed moderator range.")
+  }
+  grid <- sort(grid)
+  if (user.grid && (min(grid) == min(x) || max(grid) == max(x))) {
+    warning("Grid includes an observed moderator extreme; local estimates may be unstable.")
   }
 
   # =========================================================================
@@ -287,7 +341,7 @@ lsemReliability <- function(data,
     lavmodel         = model.syntax,
     moderator        = moderator,
     sampling_weights = sampling.weights,
-    grid             = grid,
+    moderator.grid   = grid,
     h                = h,
     estimator        = estimator,
     verbose          = FALSE
@@ -297,8 +351,7 @@ lsemReliability <- function(data,
 
   has.se <- "se" %in% colnames(params)
   if (!has.se) {
-    warning("The LSEM fit does not contain standard errors; ",
-            "SE columns will be omitted from the output.")
+    warning("The LSEM fit does not contain parameter standard errors; derived SEs will be NA.")
   }
 
   # =========================================================================
@@ -369,23 +422,43 @@ lsemReliability <- function(data,
   metrics.base$lambda_se2 <- metrics.base$lambda_se^2
   metrics.base$theta_se2  <- metrics.base$theta_se^2
 
-  grid.results <- stats::aggregate(
-    cbind(lambda, theta, lambda_se2, theta_se2) ~
-      grid_index + moderator + var_F + var_F_se,
-    data = metrics.base,
-    FUN  = sum
-  )
-
-  grid.results <- data.frame(
-    grid_index     = grid.results$grid_index,
-    moderator      = grid.results$moderator,
-    var_F          = grid.results$var_F,
-    var_F_se       = grid.results$var_F_se,
-    sum_lambda     = grid.results$lambda,
-    sum_theta      = grid.results$theta,
-    sum_lambda_se2 = grid.results$lambda_se2,
-    sum_theta_se2  = grid.results$theta_se2
-  )
+  # Aggregate point estimates without requiring standard errors to be present.
+  # An incomplete local model is not silently dropped.
+  groups <- split(metrics.base, metrics.base$grid_index)
+  if (length(groups) != length(grid)) {
+    warning("Some moderator grid points lack complete loading/residual matches.")
+  }
+  grid.results <- do.call(rbind, lapply(groups, function(d) {
+    n.items <- length(items.cfa)
+    if (nrow(d) != n.items ||
+        anyNA(d$lambda) || anyNA(d$theta) || anyNA(d$var_F)) {
+      return(data.frame(
+        grid_index = d$grid_index[1L], moderator = d$moderator[1L],
+        var_F = d$var_F[1L], var_F_se = NA_real_,
+        sum_lambda = NA_real_, sum_theta = NA_real_,
+        sum_lambda_se2 = NA_real_, sum_theta_se2 = NA_real_
+      ))
+    }
+    se.complete <- all(is.finite(d$lambda_se2)) &&
+      all(is.finite(d$theta_se2)) && is.finite(d$var_F_se[1L])
+    data.frame(
+      grid_index = d$grid_index[1L], moderator = d$moderator[1L],
+      var_F = d$var_F[1L], var_F_se = d$var_F_se[1L],
+      sum_lambda = sum(d$lambda), sum_theta = sum(d$theta),
+      sum_lambda_se2 = if (se.complete) sum(d$lambda_se2) else NA_real_,
+      sum_theta_se2 = if (se.complete) sum(d$theta_se2) else NA_real_
+    )
+  }))
+  if (is.null(grid.results)) {
+    stop("No matched local loadings and residual variances were returned by sirt.")
+  }
+  rownames(grid.results) <- NULL
+  if (anyNA(grid.results[, c("sum_lambda", "sum_theta")])) {
+    warning("Some local point estimates are incomplete and are returned as NA.")
+  }
+  if (anyNA(grid.results[, c("sum_lambda_se2", "sum_theta_se2", "var_F_se")])) {
+    warning("Some local parameter SEs are unavailable; derived SEs are NA at those grid points.")
+  }
 
   # =========================================================================
   # Step 8. Compute local reliability, SEM, SNR, and precision
@@ -491,39 +564,50 @@ lsemReliability <- function(data,
   # =========================================================================
   plots <- NULL
   if (plot) {
-    value.cols <- intersect(c(rho, "sem", "snr", "precision"), colnames(final.results))
-    se.cols    <- intersect(c(paste0(rho, ".se"), "sem.se", "snr.se", "precision.se"), colnames(final.results))
-
-    long.est <- reshape(
-      final.results[, c("grid_index", "moderator", value.cols)],
-      varying   = value.cols,
-      v.names   = "value",
-      timevar   = "metric",
-      times     = value.cols,
-      direction = "long"
+    available <- intersect(c(rho, "sem", "snr", "precision"), names(final.results))
+    if (is.null(plot.metrics)) {
+      selected <- available
+    } else {
+      if (!is.character(plot.metrics) || length(plot.metrics) == 0L ||
+          anyNA(plot.metrics) || anyDuplicated(plot.metrics) ||
+          any(!plot.metrics %in% available)) {
+        stop("plot.metrics must contain distinct available metrics: ",
+             paste(available, collapse = ", "))
+      }
+      selected <- plot.metrics
+    }
+    # Dynamic Y-axis label, after selected has been defined in either branch.
+    y.labels <- c(
+      omega = "Omega reliability",
+      alpha = "Alpha reliability",
+      sem = "Standard error of measurement",
+      snr = "Signal-to-noise ratio",
+      precision = "Measurement precision"
     )
-    long.se <- reshape(
-      final.results[, c("grid_index", se.cols)],
-      varying   = se.cols,
-      v.names   = "se",
-      timevar   = "metric",
-      times     = se.cols,
-      direction = "long"
-    )
-    long.se$metric <- sub("\\.se$", "", long.se$metric)
-    long.se$id     <- NULL
+    y.title <- if (length(selected) == 1L) {
+      unname(y.labels[selected])
+    } else {
+      "Estimated value"
+    }
+    # Long format supports a single panel as well as multiple panels.
+    plot.data <- do.call(rbind, lapply(selected, function(metric.name) {
+      data.frame(
+        grid_index = final.results$grid_index,
+        moderator = final.results$moderator,
+        metric = metric.name,
+        value = final.results[[metric.name]],
+        se = final.results[[paste0(metric.name, ".se")]]
+      )
+    }))
+    rownames(plot.data) <- NULL
 
-    plot.data <- merge(long.est, long.se, by = c("grid_index", "metric"), all.x = TRUE)
+    plot.data$value.plot <- plot.data$value
 
-    safe.log10 <- function(x) ifelse(x > 0, log10(x), NA_real_)
-    is.log.metric <- plot.data$metric %in% c("snr", "precision")
-    plot.data$value.plot <- ifelse(is.log.metric, safe.log10(plot.data$value), plot.data$value)
-    plot.data$ymin.plot  <- ifelse(is.log.metric, safe.log10(plot.data$value - plot.data$se), plot.data$value - plot.data$se)
-    plot.data$ymax.plot  <- ifelse(is.log.metric, safe.log10(plot.data$value + plot.data$se), plot.data$value + plot.data$se)
+    plot.data$ymin.plot <- plot.data$value - plot.data$se
 
-    panel.levels <- c(rho, "sem", "snr", "precision")
-    plot.data$metric <- factor(plot.data$metric, levels = intersect(panel.levels, unique(plot.data$metric)))
+    plot.data$ymax.plot <- plot.data$value + plot.data$se
 
+    plot.data$metric <- factor(plot.data$metric, levels = selected)
     p <- ggplot2::ggplot(
       plot.data,
       ggplot2::aes(x = moderator, y = value.plot)
@@ -536,17 +620,16 @@ lsemReliability <- function(data,
       ) +
       ggplot2::facet_wrap(~metric, scales = "free_y") +
       ggplot2::labs(
-        title    = paste0("Conditional LSEM Psychometric Analysis (Metric: ", toupper(rho), ")"),
-        subtitle = paste0("Continuous evaluation across moderator: ", moderator, ". SNR and precision on log10 scale."),
-        x        = paste("Moderator:", moderator),
-        y        = "Estimated value (log10 for SNR / precision)"
+        title = paste0("Conditional LSEM Psychometric Analysis (Metric: ",
+                       toupper(rho), ")"),
+        subtitle = paste0("Continuous evaluation across moderator: ", moderator),
+        x = paste("Moderator:", moderator),
+        y = y.title
       ) +
       ggplot2::theme_minimal()
-
     print(p)
     plots <- list(curves = p)
   }
-
   # =========================================================================
   # Step 12. Assemble the returned object
   # =========================================================================

@@ -17,6 +17,7 @@ lsemReliability(
   significance = FALSE,
   B = 100,
   plot = FALSE,
+  plot.metrics = NULL,
   nd = 3
 )
 }
@@ -33,7 +34,9 @@ continuous moderator.}
 Default is \code{NULL}.}
 
 \item{grid}{Numeric vector of focal points of the moderator. If \code{NULL},
-15 equally spaced points between the observed minimum and maximum are used.}
+15 equally spaced points between the observed minimum and maximum are used.
+Points must be distinct, finite, and within the observed moderator range.
+Observations must be complete on the indicators and moderator.}
 
 \item{h}{Bandwidth for the Gaussian kernel. Default is 1.1.}
 
@@ -55,9 +58,14 @@ the local parameters.}
 \item{B}{Integer. Number of permutation replications when
 \code{significance = TRUE}. Default is 100.}
 
-\item{plot}{Logical. If \code{TRUE}, produces a faceted ggplot2 figure of the
-conditional curves, with approximate \eqn{\pm 1} SE bands. SNR and
-precision are plotted on a base-10 logarithmic axis. Defaults to \code{FALSE}.}
+\item{plot}{Logical. If TRUE, produces a faceted ggplot2 figure of the
+conditional curves, with approximate +/- 1 SE error bars.
+All metrics are displayed in their original units. Defaults to FALSE.}
+
+\item{plot.metrics}{Character vector of metrics to plot: \code{"omega"},
+\code{"alpha"}, \code{"sem"}, \code{"snr"}, or \code{"precision"}.
+If \code{NULL}, all metrics selected by \code{what} are plotted.
+Requested metrics must be available under \code{rho} and \code{what}.}
 
 \item{nd}{Number of decimal places used to round the \code{estimates} output.
 Defaults to 3.}
@@ -139,8 +147,7 @@ therefore directly comparable to a conventional global SEM, but is computed
 \eqn{\mathrm{SNR}(m) = \sigma^2_T(m)/\sigma^2_E(m)
         = \rho(m)/[1-\rho(m)] = a(m)/b(m)}, a scale-free index of how many
 units of true-score variance the scale carries per unit of error
-variance at each focal point. Unlike SEM, SNR is expressed on a
-ratio scale and is best inspected on a logarithmic axis.
+variance at each focal point. SNR is expressed on a ratio scale.
 \item The \emph{CTT precision}, \eqn{1/\mathrm{SEM}^2(m) = 1/b(m)},
 the reciprocal of the squared standard error of measurement. It is
 the natural CTT analog of test information in IRT (which lives on
@@ -149,8 +156,28 @@ moderator.
 }
 Both indices are unbounded as \eqn{\rho(m) \to 1}; the function returns
 \code{NA} whenever the local error variance is numerically indistinguishable
-from zero, and the plotting routine places them on a base-10 logarithmic
-axis.
+from zero.
+
+\strong{Interpretation and limitations of reported standard errors.}
+The standard errors in the \code{estimates} table apply specifically to
+the four \emph{derived conditional score indices} at each moderator
+focal point: \code{omega.se} or \code{alpha.se} for model-based composite
+reliability, \code{sem.se} for the standard error of measurement,
+\code{snr.se} for the signal-to-noise ratio, and
+\code{precision.se} for reciprocal error variance. They are not the
+standard errors of individual factor loadings, residual variances, or
+moderator effects, nor do they quantify uncertainty in differences
+between grid points. They are first-order diagonal delta-method
+approximations computed separately at each focal point from marginal
+standard errors of local CFA parameters. Cross-parameter estimation
+covariances are omitted; hence their accuracy is not established by
+model convergence alone. Kernel weighting reuses observations across
+focal points, so the local estimates are not independent across the grid.
+
+When \code{rho = "alpha"}, the returned reliability is derived from a
+locally tau-equivalent CFA with equal loadings. It is not necessarily
+identical to coefficient alpha computed directly from the local
+observed item covariance matrix.
 
 \strong{Delta-method standard errors.} Because reliability, SEM, SNR, and
 precision are non-linear functions of the local item-parameter estimates,
@@ -219,6 +246,7 @@ out <- lsemReliability(
   rho          = "omega",
   what         = "both",
   plot         = TRUE,
+  plot.metrics = c("omega", "sem"),
   nd           = 3
 )
 
